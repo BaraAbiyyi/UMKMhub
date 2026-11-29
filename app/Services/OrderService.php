@@ -104,7 +104,7 @@ class OrderService
             $cart->items()->delete();
 
             return $orders->load(['store', 'items', 'payment']);
-        });
+        }, attempts: 3);
     }
 
     /**
@@ -136,7 +136,7 @@ class OrderService
             }
 
             return $order->fresh(['store', 'items', 'payment']);
-        });
+        }, attempts: 3);
     }
 
     /**
@@ -162,7 +162,7 @@ class OrderService
             $this->restoreStock($order);
 
             return $order->fresh(['store', 'items', 'payment']);
-        });
+        }, attempts: 3);
     }
 
     /**
@@ -195,7 +195,7 @@ class OrderService
                 $order->update(['status' => OrderStatus::Cancelled, 'expires_at' => null]);
                 $order->payment?->update(['status' => PaymentStatus::Expired]);
                 $this->restoreStock($order);
-            });
+            }, attempts: 3);
         }
 
         return $expired->count();

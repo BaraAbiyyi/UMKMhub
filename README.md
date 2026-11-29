@@ -333,6 +333,7 @@ npm run dev
 | `GET` | `/api/v1/stores/{store:slug}/products` | Publik | Produk dari toko tertentu |
 | `GET` | `/api/v1/products` | Publik | Katalog produk (filter, search, sort, paginasi) |
 | `GET` | `/api/v1/products/{product}` | Publik | Detail produk |
+| `GET` | `/api/v1/shipping/estimate` | Publik | Estimasi ongkir & tanggal kirim (integrasi API hari libur) |
 
 #### Kategori
 
@@ -449,6 +450,8 @@ php artisan test --compact
 | `tests/Feature/StoreApplicationTest.php` | Pengajuan dan persetujuan toko |
 | `tests/Feature/StoreIsolationTest.php` | Isolasi data antar toko |
 | `tests/Feature/WebPagesTest.php` | Respons halaman web |
+| `tests/Feature/HolidayClientTest.php` | Adapter API eksternal hari libur (`Http::fake`, cache, fallback) |
+| `tests/Feature/ShippingEstimateApiTest.php` | Endpoint estimasi pengiriman & validasi tanggal (`Http::fake`) |
 
 > [!NOTE]
 > Komentar di `phpunit.xml` mencatat bahwa **uji konkurensi stok (OCC) sebaiknya dijalankan langsung di MySQL** untuk mensimulasikan kondisi *concurrent* yang sebenarnya, karena SQLite tidak mendukung *row-level locking* seperti MySQL.

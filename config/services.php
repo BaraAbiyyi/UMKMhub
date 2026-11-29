@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'holiday' => [
+        'base_url' => env('HOLIDAY_API_URL', 'https://date.nager.at/api/v3'),
+        'country' => env('HOLIDAY_COUNTRY', 'ID'),
+        'timeout' => (int) env('HOLIDAY_API_TIMEOUT', 5),
+    ],
+
 ];
