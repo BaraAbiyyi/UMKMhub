@@ -17,6 +17,7 @@ class RegisterRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'device_name' => ['sometimes', 'string', 'max:100'],
         ];
     }
 
