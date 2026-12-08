@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
-use App\Exceptions\ApiException;
+use App\Exceptions\CartEmptyException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Exceptions\StockConflictException;
 use App\Models\Cart;
@@ -31,7 +31,7 @@ class OrderService
             $cart = Cart::query()->where('user_id', $user->id)->with('items')->first();
 
             if (! $cart || $cart->items->isEmpty()) {
-                throw new ApiException('Keranjang masih kosong.', 'CART_EMPTY', 422);
+                throw new CartEmptyException;
             }
 
             $address = $user->addresses()->findOrFail($addressId);
