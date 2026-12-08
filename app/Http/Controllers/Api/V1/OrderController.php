@@ -11,6 +11,7 @@ use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 class OrderController extends Controller
 {
@@ -35,23 +36,23 @@ class OrderController extends Controller
         return OrderResource::collection($orders);
     }
 
-    public function show(Request $request, Order $order): OrderResource
+    public function show(Order $order): OrderResource
     {
-        $this->authorize('view', $order);
+        Gate::authorize('view', $order);
 
         return new OrderResource($order->load(['store', 'items', 'payment', 'user']));
     }
 
-    public function cancel(Request $request, Order $order): OrderResource
+    public function cancel(Order $order): OrderResource
     {
-        $this->authorize('cancel', $order);
+        Gate::authorize('cancel', $order);
 
         return new OrderResource($this->service->cancel($order));
     }
 
     public function simulatePayment(SimulatePaymentRequest $request, Order $order): OrderResource
     {
-        abort_unless($order->user_id === $request->user()->id, 403);
+        Gate::authorize('pay', $order);
 
         return new OrderResource($this->service->simulatePayment($order, $request->validated()['result']));
     }

@@ -10,6 +10,7 @@ use App\Models\CartItem;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class CartController extends Controller
 {
@@ -35,14 +36,14 @@ class CartController extends Controller
 
     public function update(UpdateCartItemRequest $request, CartItem $cartItem): JsonResponse
     {
-        $this->authorizeItem($request, $cartItem);
+        Gate::authorize('update', $cartItem);
 
         return $this->payload($this->service->updateItem($cartItem, (int) $request->validated()['quantity']));
     }
 
-    public function destroy(Request $request, CartItem $cartItem): JsonResponse
+    public function destroy(CartItem $cartItem): JsonResponse
     {
-        $this->authorizeItem($request, $cartItem);
+        Gate::authorize('delete', $cartItem);
 
         return $this->payload($this->service->removeItem($cartItem));
     }
@@ -59,10 +60,5 @@ class CartController extends Controller
                 'grand_total' => $grandTotal,
             ],
         ]);
-    }
-
-    private function authorizeItem(Request $request, CartItem $item): void
-    {
-        abort_unless($item->cart->user_id === $request->user()->id, 403, 'Item keranjang bukan milik Anda.');
     }
 }

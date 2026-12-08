@@ -10,6 +10,7 @@ use App\Models\Store;
 use App\Services\StoreService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 class StoreController extends Controller
 {
@@ -27,6 +28,8 @@ class StoreController extends Controller
 
     public function approve(Request $request, Store $store): StoreResource
     {
+        Gate::authorize('review', $store);
+
         return new StoreResource($this->service->approve($store, $request->user()));
     }
 
@@ -39,11 +42,15 @@ class StoreController extends Controller
 
     public function suspend(Store $store): StoreResource
     {
+        Gate::authorize('review', $store);
+
         return new StoreResource($this->service->setStatus($store, StoreStatus::Suspended));
     }
 
     public function activate(Store $store): StoreResource
     {
+        Gate::authorize('review', $store);
+
         return new StoreResource($this->service->setStatus($store, StoreStatus::Approved));
     }
 }
