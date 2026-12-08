@@ -14,6 +14,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class OrderFlowTest extends TestCase
@@ -65,8 +66,9 @@ class OrderFlowTest extends TestCase
         $this->addToCart($first, 2);
         $this->addToCart($second, 1);
 
-        $response = $this->actingAs($this->customer, 'sanctum')
-            ->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id]);
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $response = $this->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id]);
 
         $response->assertStatus(201)->assertJsonCount(2, 'data');
 
@@ -82,8 +84,9 @@ class OrderFlowTest extends TestCase
         $product = $this->productInNewStore(quantity: 1);
         $this->addToCart($product, 5);
 
-        $this->actingAs($this->customer, 'sanctum')
-            ->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $this->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
             ->assertStatus(409)
             ->assertJsonPath('code', 'INSUFFICIENT_STOCK');
 
@@ -97,12 +100,12 @@ class OrderFlowTest extends TestCase
         $product = $this->productInNewStore();
         $this->addToCart($product, 1);
 
-        $orderId = $this->actingAs($this->customer, 'sanctum')
-            ->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $orderId = $this->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
             ->json('data.0.id');
 
-        $this->actingAs($this->customer, 'sanctum')
-            ->postJson("/api/v1/orders/{$orderId}/simulate-payment", ['result' => 'success'])
+        $this->postJson("/api/v1/orders/{$orderId}/simulate-payment", ['result' => 'success'])
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Paid->value);
     }
@@ -112,12 +115,12 @@ class OrderFlowTest extends TestCase
         $product = $this->productInNewStore(quantity: 10);
         $this->addToCart($product, 3);
 
-        $orderId = $this->actingAs($this->customer, 'sanctum')
-            ->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $orderId = $this->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
             ->json('data.0.id');
 
-        $this->actingAs($this->customer, 'sanctum')
-            ->postJson("/api/v1/orders/{$orderId}/simulate-payment", ['result' => 'failed'])
+        $this->postJson("/api/v1/orders/{$orderId}/simulate-payment", ['result' => 'failed'])
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
@@ -129,16 +132,15 @@ class OrderFlowTest extends TestCase
         $product = $this->productInNewStore();
         $this->addToCart($product, 4);
 
-        $orderId = $this->actingAs($this->customer, 'sanctum')
-            ->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $orderId = $this->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
             ->json('data.0.id');
 
-        $this->actingAs($this->customer, 'sanctum')
-            ->postJson("/api/v1/orders/{$orderId}/simulate-payment", ['result' => 'success'])
+        $this->postJson("/api/v1/orders/{$orderId}/simulate-payment", ['result' => 'success'])
             ->assertOk();
 
-        $this->actingAs($this->customer, 'sanctum')
-            ->postJson("/api/v1/orders/{$orderId}/cancel")
+        $this->postJson("/api/v1/orders/{$orderId}/cancel")
             ->assertOk()
             ->assertJsonPath('data.status', OrderStatus::Cancelled->value);
 
@@ -150,8 +152,9 @@ class OrderFlowTest extends TestCase
         $product = $this->productInNewStore(quantity: 10);
         $this->addToCart($product, 2);
 
-        $orderId = $this->actingAs($this->customer, 'sanctum')
-            ->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $orderId = $this->postJson('/api/v1/orders/checkout', ['address_id' => $this->address->id])
             ->json('data.0.id');
 
         Order::whereKey($orderId)->update(['expires_at' => now()->subMinute()]);
@@ -168,9 +171,11 @@ class OrderFlowTest extends TestCase
         $other = User::factory()->customer()->create();
         $order = Order::factory()->paid()->create(['user_id' => $other->id]);
 
-        $this->actingAs($this->customer, 'sanctum')
-            ->getJson("/api/v1/orders/{$order->id}")
-            ->assertStatus(403);
+        Sanctum::actingAs($this->customer, $this->customer->tokenAbilities());
+
+        $this->getJson("/api/v1/orders/{$order->id}")
+            ->assertNotFound()
+            ->assertJsonPath('code', 'NOT_FOUND');
     }
 
     public function test_store_admin_can_progress_order_status_and_invalid_transition_is_rejected(): void
@@ -179,13 +184,13 @@ class OrderFlowTest extends TestCase
         $order = Order::factory()->paid()->create(['store_id' => $store->id]);
         $admin = $store->owner;
 
-        $this->actingAs($admin, 'sanctum')
-            ->patchJson("/api/v1/my-stores/{$store->id}/orders/{$order->id}/status", ['status' => 'processing'])
+        Sanctum::actingAs($admin, $admin->tokenAbilities());
+
+        $this->patchJson("/api/v1/my-stores/{$store->id}/orders/{$order->id}/status", ['status' => 'processing'])
             ->assertOk()
             ->assertJsonPath('data.status', 'processing');
 
-        $this->actingAs($admin, 'sanctum')
-            ->patchJson("/api/v1/my-stores/{$store->id}/orders/{$order->id}/status", ['status' => 'completed'])
+        $this->patchJson("/api/v1/my-stores/{$store->id}/orders/{$order->id}/status", ['status' => 'completed'])
             ->assertStatus(422)
             ->assertJsonPath('code', 'INVALID_STATUS_TRANSITION');
     }

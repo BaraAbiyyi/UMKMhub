@@ -8,6 +8,7 @@ use App\Models\Stock;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreIsolationTest extends TestCase
@@ -37,21 +38,23 @@ class StoreIsolationTest extends TestCase
 
     public function test_admin_cannot_access_another_store(): void
     {
-        $this->actingAs($this->admin, 'sanctum')
-            ->getJson("/api/v1/my-stores/{$this->otherStore->id}/products")
+        Sanctum::actingAs($this->admin, $this->admin->tokenAbilities());
+
+        $this->getJson("/api/v1/my-stores/{$this->otherStore->id}/products")
             ->assertStatus(403)
             ->assertJsonPath('code', 'FORBIDDEN_STORE_ACCESS');
     }
 
     public function test_admin_can_create_and_update_own_product(): void
     {
-        $response = $this->actingAs($this->admin, 'sanctum')
-            ->postJson("/api/v1/my-stores/{$this->ownStore->id}/products", [
-                'category_id' => $this->category->id,
-                'name' => 'Produk Baru',
-                'price' => 20000,
-                'is_active' => true,
-            ]);
+        Sanctum::actingAs($this->admin, $this->admin->tokenAbilities());
+
+        $response = $this->postJson("/api/v1/my-stores/{$this->ownStore->id}/products", [
+            'category_id' => $this->category->id,
+            'name' => 'Produk Baru',
+            'price' => 20000,
+            'is_active' => true,
+        ]);
 
         $response->assertStatus(201)
             ->assertHeader('Location')
@@ -62,29 +65,29 @@ class StoreIsolationTest extends TestCase
         $this->assertDatabaseHas('products', ['id' => $productId, 'store_id' => $this->ownStore->id]);
         $this->assertDatabaseHas('stocks', ['product_id' => $productId, 'quantity' => 0, 'version' => 1]);
 
-        $this->actingAs($this->admin, 'sanctum')
-            ->putJson("/api/v1/my-stores/{$this->ownStore->id}/products/{$productId}", ['price' => 25000])
+        $this->putJson("/api/v1/my-stores/{$this->ownStore->id}/products/{$productId}", ['price' => 25000])
             ->assertOk()
             ->assertJsonPath('data.price', 25000);
     }
 
     public function test_admin_cannot_create_product_for_another_store(): void
     {
-        $this->actingAs($this->admin, 'sanctum')
-            ->postJson("/api/v1/my-stores/{$this->otherStore->id}/products", [
-                'category_id' => $this->category->id,
-                'name' => 'Nyelundup',
-                'price' => 1000,
-            ])
+        Sanctum::actingAs($this->admin, $this->admin->tokenAbilities());
+
+        $this->postJson("/api/v1/my-stores/{$this->otherStore->id}/products", [
+            'category_id' => $this->category->id,
+            'name' => 'Nyelundup',
+            'price' => 1000,
+        ])
             ->assertStatus(403);
     }
 
     public function test_customer_cannot_access_store_management(): void
     {
         $customer = User::factory()->customer()->create();
+        Sanctum::actingAs($customer, $customer->tokenAbilities());
 
-        $this->actingAs($customer, 'sanctum')
-            ->getJson("/api/v1/my-stores/{$this->ownStore->id}/products")
+        $this->getJson("/api/v1/my-stores/{$this->ownStore->id}/products")
             ->assertStatus(403);
     }
 

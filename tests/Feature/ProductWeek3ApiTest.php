@@ -8,6 +8,7 @@ use App\Models\Stock;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ProductWeek3ApiTest extends TestCase
@@ -53,14 +54,15 @@ class ProductWeek3ApiTest extends TestCase
 
     public function test_only_superadmin_can_manage_categories(): void
     {
-        $this->actingAs($this->umkmAdmin, 'sanctum')
-            ->postJson('/api/v1/categories', ['name' => 'Minuman'])
+        Sanctum::actingAs($this->umkmAdmin, $this->umkmAdmin->tokenAbilities());
+
+        $this->postJson('/api/v1/categories', ['name' => 'Minuman'])
             ->assertStatus(403);
 
         $superadmin = User::factory()->superadmin()->create();
+        Sanctum::actingAs($superadmin, $superadmin->tokenAbilities());
 
-        $this->actingAs($superadmin, 'sanctum')
-            ->postJson('/api/v1/categories', ['name' => 'Minuman'])
+        $this->postJson('/api/v1/categories', ['name' => 'Minuman'])
             ->assertStatus(201)
             ->assertHeader('Location');
     }
@@ -73,8 +75,9 @@ class ProductWeek3ApiTest extends TestCase
         ]);
         Stock::factory()->create(['product_id' => $product->id, 'quantity' => 10]);
 
-        $this->actingAs($this->umkmAdmin, 'sanctum')
-            ->getJson("/api/v1/my-stores/{$this->store->id}/stocks")
+        Sanctum::actingAs($this->umkmAdmin, $this->umkmAdmin->tokenAbilities());
+
+        $this->getJson("/api/v1/my-stores/{$this->store->id}/stocks")
             ->assertOk()
             ->assertJsonStructure(['data' => ['*' => ['id', 'quantity', 'version', 'is_low_stock']]]);
     }
@@ -87,20 +90,20 @@ class ProductWeek3ApiTest extends TestCase
         ]);
         $stock = Stock::factory()->create(['product_id' => $product->id, 'quantity' => 50, 'version' => 1]);
 
-        $this->actingAs($this->umkmAdmin, 'sanctum')
-            ->patchJson("/api/v1/my-stores/{$this->store->id}/stocks/{$stock->id}", [
-                'quantity' => 60,
-                'version' => 1,
-            ])
+        Sanctum::actingAs($this->umkmAdmin, $this->umkmAdmin->tokenAbilities());
+
+        $this->patchJson("/api/v1/my-stores/{$this->store->id}/stocks/{$stock->id}", [
+            'quantity' => 60,
+            'version' => 1,
+        ])
             ->assertOk()
             ->assertJsonPath('data.quantity', 60)
             ->assertJsonPath('data.version', 2);
 
-        $this->actingAs($this->umkmAdmin, 'sanctum')
-            ->patchJson("/api/v1/my-stores/{$this->store->id}/stocks/{$stock->id}", [
-                'quantity' => 70,
-                'version' => 1,
-            ])
+        $this->patchJson("/api/v1/my-stores/{$this->store->id}/stocks/{$stock->id}", [
+            'quantity' => 70,
+            'version' => 1,
+        ])
             ->assertStatus(409)
             ->assertJsonPath('code', 'STOK_VERSION_MISMATCH');
     }
