@@ -160,7 +160,7 @@
             "description": "Login untuk semua peran (Superadmin, Admin UMKM, Customer)",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"password123\"\n}",
+              "raw": "{\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1558,7 +1558,18 @@
           ]
         },
         "description": "Logout dan hapus token aktif"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('token', '');"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
