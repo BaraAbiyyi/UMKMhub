@@ -2,6 +2,7 @@
 
 use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Dedoc\Scramble\OpenApiVersion;
+use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 return [
     /*
@@ -51,7 +52,7 @@ return [
         /*
          * API version.
          */
-        'version' => env('API_VERSION', '1.3.0'),
+        'version' => env('API_VERSION', '1.4.0'),
 
         /*
          * Description rendered on the home page of the API documentation (`/docs/api`).
@@ -183,6 +184,5 @@ return [
      *     ],
      * ],
      */
-    // 'security_strategy' => \Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy::class,
-    'security_strategy' => null,
+    'security_strategy' => MiddlewareAuthSecurityStrategy::class,
 ];
