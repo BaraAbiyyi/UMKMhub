@@ -2,16 +2,16 @@
     "agents": [
         "antigravity"
     ],
-    "cloud": true,
+    "cloud": false,
     "guidelines": true,
-    "mcp": true,
-    "nightwatch": false,
-    "sail": false,
+    "packages": [
+        "dedoc/scramble"
+    ],
     "skills": [
         "infer-conventions",
-        "deploying-to-cloud",
         "laravel-best-practices",
         "testing-best-practices",
-        "tailwindcss-development"
+        "tailwindcss-development",
+        "scramble-development"
     ]
 }
