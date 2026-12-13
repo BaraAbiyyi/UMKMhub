@@ -21,12 +21,13 @@ class StoreService
     public function register(array $data): Store
     {
         return DB::transaction(function () use ($data) {
-            $user = User::create([
+            $user = new User([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
-                'role' => UserRole::UmkmAdmin,
             ]);
+            $user->role = UserRole::UmkmAdmin;
+            $user->save();
 
             $logoPath = isset($data['logo']) ? $data['logo']->store('stores/logos', 'public') : null;
 

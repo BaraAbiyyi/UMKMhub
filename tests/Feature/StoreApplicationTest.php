@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class StoreApplicationTest extends TestCase
@@ -64,18 +65,17 @@ class StoreApplicationTest extends TestCase
         $pending = Store::factory()->pending()->create();
         $other = Store::factory()->pending()->create();
 
-        $this->actingAs($superadmin, 'sanctum')
-            ->postJson("/api/v1/admin/stores/{$pending->id}/approve")
+        Sanctum::actingAs($superadmin, $superadmin->tokenAbilities());
+
+        $this->postJson("/api/v1/admin/stores/{$pending->id}/approve")
             ->assertOk()
             ->assertJsonPath('data.status', 'approved');
 
-        $this->actingAs($superadmin, 'sanctum')
-            ->postJson("/api/v1/admin/stores/{$other->id}/reject", [])
+        $this->postJson("/api/v1/admin/stores/{$other->id}/reject", [])
             ->assertStatus(422)
             ->assertJsonStructure(['errors' => ['rejection_reason']]);
 
-        $this->actingAs($superadmin, 'sanctum')
-            ->postJson("/api/v1/admin/stores/{$other->id}/reject", ['rejection_reason' => 'Berkas tidak lengkap.'])
+        $this->postJson("/api/v1/admin/stores/{$other->id}/reject", ['rejection_reason' => 'Berkas tidak lengkap.'])
             ->assertOk()
             ->assertJsonPath('data.status', 'rejected')
             ->assertJsonPath('data.rejection_reason', 'Berkas tidak lengkap.');
@@ -84,9 +84,9 @@ class StoreApplicationTest extends TestCase
     public function test_only_superadmin_can_access_admin_endpoints(): void
     {
         $customer = User::factory()->customer()->create();
+        Sanctum::actingAs($customer, $customer->tokenAbilities());
 
-        $this->actingAs($customer, 'sanctum')
-            ->getJson('/api/v1/admin/stats')
+        $this->getJson('/api/v1/admin/stats')
             ->assertStatus(403)
             ->assertJsonPath('code', 'FORBIDDEN_ROLE_ACCESS');
     }

@@ -388,6 +388,35 @@ npm run dev
 
 </details>
 
+### Matriks Hak Akses (RBAC)
+
+| Kelompok Endpoint | Tamu | `customer` | `umkm_admin` | `superadmin` |
+|---|---|---|---|---|
+| `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/store-applications` | ✓ | ✓ | ✓ | ✓ |
+| `POST /api/v1/auth/logout`, `GET /api/v1/me` | `401` | ✓ | ✓ | ✓ |
+| `GET /api/v1/stores*`, `GET /api/v1/products*`, `GET /api/v1/categories*`, `GET /api/v1/shipping/estimate` | ✓ | ✓ | ✓ | ✓ |
+| `POST/PUT/DELETE /api/v1/categories*` | `401` | `403` | `403` | ✓ (`can:manage-categories`) |
+| `GET/POST/PATCH/DELETE /api/v1/cart*` | `401` | ✓ (milik sendiri, item lain `404`) | `403` | `403` |
+| `GET/POST/PUT/DELETE /api/v1/addresses*` | `401` | ✓ (milik sendiri, alamat lain `404`) | `403` | `403` |
+| `POST /api/v1/orders/checkout`, `GET /api/v1/orders`, `POST /api/v1/orders/{order}/cancel`, `POST /api/v1/orders/{order}/simulate-payment` | `401` | ✓ (milik sendiri, order lain `404`) | `403` | `403` |
+| `GET /api/v1/orders/{order}` | `401` | milik sendiri (lainnya `404`) | order toko sendiri (lainnya `404`) | ✓ (semua) |
+| `GET /api/v1/my-stores` | `401` | `403` | ✓ (milik sendiri) | `403` |
+| `GET/PUT /api/v1/my-stores/{store}`, `GET /api/v1/my-stores/{store}/stats` | `401` | `403` | milik sendiri (toko lain `403`) | `403` |
+| `GET/POST/PUT/DELETE /api/v1/my-stores/{store}/products*`, `GET/PATCH /api/v1/my-stores/{store}/stocks*`, `GET/PATCH /api/v1/my-stores/{store}/orders*` | `401` | `403` | milik sendiri (toko lain `403`; item/order/stok toko lain `404`) | `403` |
+| `/api/v1/admin/*` | `401` | `403` | `403` | ✓ (`can:manage-platform`) |
+
+### Keamanan API (Sanctum, Rate Limiting & CORS)
+
+- **Token Sanctum**: Token membawa *abilities* sesuai peran (`User::tokenAbilities()`) dan kedaluwarsa otomatis (`SANCTUM_TOKEN_EXPIRATION_MINUTES`, default `480` menit / 8 jam). Token kedaluwarsa dibersihkan harian oleh `sanctum:prune-expired`.
+- **Rate Limiting**:
+  - `api`: `60/menit` per `user_id` atau `IP` pada seluruh `/api/v1/*`.
+  - `login`: `5/menit` per kombinasi `email + IP`.
+  - `register`: `10/menit` per `IP`.
+  - `store-applications`: `5/menit` per `IP`.
+  - `checkout`: `10/menit` per `user_id` pada `POST /api/v1/orders/checkout`.
+- **CORS**: Dikonfigurasi di `config/cors.php` menggunakan `CORS_ALLOWED_ORIGINS` dari `.env` (tanpa wildcard `*`).
+- **Format Error Seragam**: `401` (`UNAUTHENTICATED`), `403` (`FORBIDDEN` / `FORBIDDEN_ROLE_ACCESS` / `FORBIDDEN_STORE_ACCESS`), `404` (`NOT_FOUND`), `405` (`METHOD_NOT_ALLOWED`), dan `429` (`TOO_MANY_REQUESTS` beserta header `Retry-After`).
+
 ### Alur Status Pesanan
 
 ```
@@ -452,6 +481,7 @@ php artisan test --compact
 | `tests/Feature/WebPagesTest.php` | Respons halaman web |
 | `tests/Feature/HolidayClientTest.php` | Adapter API eksternal hari libur (`Http::fake`, cache, fallback) |
 | `tests/Feature/ShippingEstimateApiTest.php` | Endpoint estimasi pengiriman & validasi tanggal (`Http::fake`) |
+| `tests/Feature/SecurityApiTest.php` | Autentikasi Sanctum, abilities, RBAC, BOLA 404, rate limit 429, mass assignment, CORS |
 
 > [!NOTE]
 > Komentar di `phpunit.xml` mencatat bahwa **uji konkurensi stok (OCC) sebaiknya dijalankan langsung di MySQL** untuk mensimulasikan kondisi *concurrent* yang sebenarnya, karena SQLite tidak mendukung *row-level locking* seperti MySQL.

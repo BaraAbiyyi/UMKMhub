@@ -16,11 +16,11 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    // Kolom role sengaja tidak masuk $fillable untuk mencegah mass assignment (OWASP API3).
     protected $fillable = [
         'name',
         'email',
         'password',
-        'role',
     ];
 
     protected $hidden = [
@@ -38,6 +38,46 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
+    }
+
+    public function hasRole(string|UserRole ...$roles): bool
+    {
+        $roleValue = $this->role instanceof UserRole ? $this->role->value : (string) $this->role;
+
+        foreach ($roles as $role) {
+            $target = $role instanceof UserRole ? $role->value : $role;
+            if ($roleValue === $target) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Kemampuan token Sanctum sesuai peran (prinsip least privilege).
+     *
+     * @return list<string>
+     */
+    public function tokenAbilities(): array
+    {
+        return match ($this->role) {
+            UserRole::Superadmin => ['*'],
+            UserRole::UmkmAdmin => [
+                'stores:read',
+                'stores:write',
+                'products:write',
+                'stocks:write',
+                'orders:read',
+                'orders:write',
+            ],
+            default => [
+                'cart:write',
+                'addresses:write',
+                'orders:read',
+                'orders:write',
+            ],
+        };
     }
 
     public function isSuperadmin(): bool

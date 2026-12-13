@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
@@ -82,8 +83,9 @@ class AuthApiTest extends TestCase
     public function test_authenticated_user_can_access_me_profile(): void
     {
         $user = User::factory()->umkmAdmin()->create();
+        Sanctum::actingAs($user, $user->tokenAbilities());
 
-        $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/me');
+        $response = $this->getJson('/api/v1/me');
 
         $response->assertStatus(200)
             ->assertJsonPath('data.id', $user->id)

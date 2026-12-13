@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
-use App\Exceptions\ApiException;
+use App\Exceptions\CartEmptyException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Exceptions\StockConflictException;
 use App\Models\Cart;
@@ -12,9 +12,11 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Stock;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class OrderService
 {
@@ -29,7 +31,7 @@ class OrderService
             $cart = Cart::query()->where('user_id', $user->id)->with('items')->first();
 
             if (! $cart || $cart->items->isEmpty()) {
-                throw new ApiException('Keranjang masih kosong.', 'CART_EMPTY', 422);
+                throw new CartEmptyException;
             }
 
             $address = $user->addresses()->findOrFail($addressId);
@@ -199,6 +201,14 @@ class OrderService
         }
 
         return $expired->count();
+    }
+
+    /** Memastikan pesanan memang milik toko pada route (cegah BOLA lintas toko). */
+    public function ensureBelongsToStore(Order $order, Store $store): void
+    {
+        if ($order->store_id !== $store->id) {
+            throw new NotFoundHttpException('Resource tidak ditemukan.');
+        }
     }
 
     private function restoreStock(Order $order): void

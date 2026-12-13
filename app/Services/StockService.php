@@ -6,6 +6,7 @@ use App\Exceptions\StockConflictException;
 use App\Models\Stock;
 use App\Models\Store;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class StockService
 {
@@ -40,5 +41,15 @@ class StockService
         ]);
 
         return $stock->load('product.category');
+    }
+
+    /** Memastikan stok milik produk pada toko yang dimaksud (cegah BOLA lintas toko). */
+    public function ensureBelongsToStore(Stock $stock, Store $store): void
+    {
+        $stock->loadMissing('product');
+
+        if ($stock->product?->store_id !== $store->id) {
+            throw new NotFoundHttpException('Resource tidak ditemukan.');
+        }
     }
 }

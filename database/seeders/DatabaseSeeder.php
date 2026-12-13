@@ -28,12 +28,12 @@ class DatabaseSeeder extends Seeder
         // ─────────────────────────────────────────────
         // 1. SUPERADMIN
         // ─────────────────────────────────────────────
-        $superadmin = User::create([
+        $superadmin = (new User([
             'name' => 'Super Admin UMKMHub',
             'email' => 'superadmin@umkmhub.id',
             'password' => Hash::make('password123'),
-            'role' => UserRole::Superadmin,
-        ]);
+        ]))->forceFill(['role' => UserRole::Superadmin]);
+        $superadmin->save();
 
         // ─────────────────────────────────────────────
         // 2. KATEGORI
@@ -59,12 +59,12 @@ class DatabaseSeeder extends Seeder
         // ─────────────────────────────────────────────
 
         // Toko 1: Keripik Bu Sari
-        $sari = User::create([
+        $sari = (new User([
             'name' => 'Sari Rahayu',
             'email' => 'sari@umkmhub.id',
             'password' => Hash::make('password123'),
-            'role' => UserRole::UmkmAdmin,
-        ]);
+        ]))->forceFill(['role' => UserRole::UmkmAdmin]);
+        $sari->save();
 
         $tokoSari = Store::create([
             'owner_id' => $sari->id,
@@ -82,12 +82,12 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Toko 2: Kopi Pak Budi (satu akun 2 toko)
-        $budi = User::create([
+        $budi = (new User([
             'name' => 'Budi Santoso',
             'email' => 'budi@umkmhub.id',
             'password' => Hash::make('password123'),
-            'role' => UserRole::UmkmAdmin,
-        ]);
+        ]))->forceFill(['role' => UserRole::UmkmAdmin]);
+        $budi->save();
 
         $tokoBudi = Store::create([
             'owner_id' => $budi->id,
@@ -105,12 +105,12 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Toko 3: Toko pending (belum disetujui)
-        $rina = User::create([
+        $rina = (new User([
             'name' => 'Rina Handayani',
             'email' => 'rina@umkmhub.id',
             'password' => Hash::make('password123'),
-            'role' => UserRole::UmkmAdmin,
-        ]);
+        ]))->forceFill(['role' => UserRole::UmkmAdmin]);
+        $rina->save();
 
         Store::create([
             'owner_id' => $rina->id,
@@ -217,12 +217,12 @@ class DatabaseSeeder extends Seeder
         // ─────────────────────────────────────────────
         // 5. PEMBELI DEMO
         // ─────────────────────────────────────────────
-        $dimas = User::create([
+        $dimas = (new User([
             'name' => 'Dimas Pratama',
             'email' => 'dimas@gmail.com',
             'password' => Hash::make('password123'),
-            'role' => UserRole::Customer,
-        ]);
+        ]))->forceFill(['role' => UserRole::Customer]);
+        $dimas->save();
 
         Address::create([
             'user_id' => $dimas->id,

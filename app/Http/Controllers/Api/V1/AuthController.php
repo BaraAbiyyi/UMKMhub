@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,28 +19,32 @@ class AuthController extends Controller
      */
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => UserRole::Customer,
-        ]);
+        $validated = $request->validated();
 
-        $token = $user->createToken('auth-token', [$user->role->value])->plainTextToken;
+        $user = new User([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+        ]);
+        $user->role = UserRole::Customer;
+        $user->save();
+
+        $expiresMinutes = max(1, (int) config('sanctum.expiration', 480));
+        $deviceName = (string) ($validated['device_name'] ?? 'api-client');
+        $newToken = $user->createToken(
+            $deviceName,
+            $user->tokenAbilities(),
+            now()->addMinutes($expiresMinutes),
+        );
 
         return response()->json([
             'message' => 'Registrasi berhasil.',
             'data' => [
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'role' => $user->role->value,
-                    'role_label' => $user->role->label(),
-                ],
+                'user' => new UserResource($user),
                 'token_type' => 'Bearer',
-                'access_token' => $token,
-                'expires_in' => 86400,
+                'access_token' => $newToken->plainTextToken,
+                'expires_at' => $newToken->accessToken->expires_at?->toIso8601String(),
+                'expires_in' => $expiresMinutes * 60,
             ],
         ], 201);
     }
@@ -49,36 +54,38 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::with(['stores:id,owner_id,name,slug,status'])->where('email', $request->email)->first();
+        $validated = $request->validated();
+        $user = User::with(['stores.category'])->where('email', $validated['email'])->first();
 
-        if (! $user || ! Hash::check($request->password, $user->password)) {
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
+            // Pesan error seragam untuk email maupun password salah (anti-user enumeration).
             return response()->json([
                 'message' => 'Email atau password yang Anda masukkan salah.',
                 'code' => 'INVALID_CREDENTIALS',
             ], 401);
         }
 
-        $token = $user->createToken('auth-token', [$user->role->value])->plainTextToken;
+        $expiresMinutes = max(1, (int) config('sanctum.expiration', 480));
+        $deviceName = (string) ($validated['device_name'] ?? 'api-client');
+        $newToken = $user->createToken(
+            $deviceName,
+            $user->tokenAbilities(),
+            now()->addMinutes($expiresMinutes),
+        );
 
         return response()->json([
             'data' => [
-                'user' => [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'role' => $user->role->value,
-                    'role_label' => $user->role->label(),
-                    'stores' => $user->stores,
-                ],
+                'user' => new UserResource($user),
                 'token_type' => 'Bearer',
-                'access_token' => $token,
-                'expires_in' => 86400,
+                'access_token' => $newToken->plainTextToken,
+                'expires_at' => $newToken->accessToken->expires_at?->toIso8601String(),
+                'expires_in' => $expiresMinutes * 60,
             ],
         ], 200);
     }
 
     /**
-     * Logout dan hapus token aktif.
+     * Logout dan cabut hanya token yang sedang dipakai.
      */
     public function logout(Request $request): JsonResponse
     {
@@ -94,28 +101,10 @@ class AuthController extends Controller
     /**
      * Profil pengguna yang sedang terautentikasi.
      */
-    public function me(Request $request): JsonResponse
+    public function me(Request $request): UserResource
     {
-        $user = $request->user();
+        $user = $request->user()->load(['stores.category']);
 
-        if (! $user) {
-            return response()->json([
-                'message' => 'Unauthenticated.',
-            ], 401);
-        }
-
-        $user->load(['stores:id,owner_id,name,slug,status']);
-
-        return response()->json([
-            'data' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role->value,
-                'role_label' => $user->role->label(),
-                'stores' => $user->stores,
-                'created_at' => $user->created_at?->toIso8601String(),
-            ],
-        ], 200);
+        return new UserResource($user);
     }
 }

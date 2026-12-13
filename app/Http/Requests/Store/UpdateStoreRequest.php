@@ -8,7 +8,7 @@ class UpdateStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->can('update', $this->route('store')) ?? false;
     }
 
     public function rules(): array

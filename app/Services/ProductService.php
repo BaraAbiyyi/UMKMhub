@@ -9,6 +9,7 @@ use App\Models\Store;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ProductService
 {
@@ -109,7 +110,7 @@ class ProductService
     public function ensureBelongsToStore(Product $product, Store $store): void
     {
         if ($product->store_id !== $store->id) {
-            throw new StockConflictException('Produk bukan milik toko ini.', 'PRODUCT_NOT_IN_STORE', 404);
+            throw new NotFoundHttpException('Resource tidak ditemukan.');
         }
     }
 }

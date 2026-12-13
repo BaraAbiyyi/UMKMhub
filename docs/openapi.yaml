@@ -1,13 +1,13 @@
 openapi: 3.1.2
 info:
   title: UMKMHub API
-  version: 1.3.0
+  version: 1.4.0
   description: 'Kontrak OpenAPI resmi UMKMHub: marketplace multi-toko dengan pembayaran simulasi. Semua
-    endpoint memakai prefix /api/v1 dan format JSON. Autentikasi memakai Bearer token Sanctum. Peran:
-    pengunjung, customer (pembeli), umkm_admin (pemilik toko), dan superadmin. Admin UMKM hanya dapat
-    mengakses data tokonya sendiri; satu akun maksimal memiliki dua toko. Pembayaran tidak melibatkan
-    payment gateway: hasil pembayaran dipilih lewat endpoint simulasi. Stok memakai Optimistic Concurrency
-    Control (field version).'
+    endpoint memakai prefix /api/v1 dan format JSON. Autentikasi memakai Bearer token Sanctum dengan
+    abilities sesuai peran dan masa berlaku eksplisit (expires_at). Peran: pengunjung, customer (pembeli),
+    umkm_admin (pemilik toko), dan superadmin. Dilengkapi otorisasi berlapis (abilities, Gate, Policy
+    dengan anti-BOLA 404), rate limiting (429 + Retry-After), dan pembatasan CORS. Pembayaran bersifat
+    simulasi; stok memakai Optimistic Concurrency Control (field version).'
   contact:
     name: UMKMHub
     email: dev@umkmhub.id
@@ -41,6 +41,10 @@ paths:
                 - data
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar alamat pengiriman pembeli
       security:
       - bearerAuth: []
@@ -70,6 +74,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Tambah alamat pengiriman
       security:
       - bearerAuth: []
@@ -108,6 +116,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah alamat pengiriman
       security:
       - bearerAuth: []
@@ -139,6 +151,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Hapus alamat pengiriman
       security:
       - bearerAuth: []
@@ -200,19 +216,26 @@ paths:
                         const: Bearer
                       access_token:
                         type: string
+                      expires_at:
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
                       expires_in:
                         type: integer
-                        const: 86400
                     required:
                     - user
                     - token_type
                     - access_token
+                    - expires_at
                     - expires_in
                 required:
                 - message
                 - data
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security: []
   /v1/auth/login:
     post:
@@ -274,13 +297,18 @@ paths:
                         const: Bearer
                       access_token:
                         type: string
+                      expires_at:
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
                       expires_in:
                         type: integer
-                        const: 86400
                     required:
                     - user
                     - token_type
                     - access_token
+                    - expires_at
                     - expires_in
                 required:
                 - data
@@ -302,6 +330,8 @@ paths:
                 - code
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security: []
   /v1/auth/logout:
     post:
@@ -324,6 +354,8 @@ paths:
                 - message
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security:
       - bearerAuth: []
   /v1/me:
@@ -381,6 +413,8 @@ paths:
                 - data
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       security:
       - bearerAuth: []
   /v1/cart:
@@ -434,6 +468,10 @@ paths:
                 - data
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Lihat keranjang aktif
       security:
       - bearerAuth: []
@@ -496,6 +534,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Tambah produk ke keranjang
       security:
       - bearerAuth: []
@@ -567,6 +609,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah jumlah item keranjang
       security:
       - bearerAuth: []
@@ -629,6 +675,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Hapus item dari keranjang
       security:
       - bearerAuth: []
@@ -651,6 +701,8 @@ paths:
                       $ref: '#/components/schemas/CategoryResource'
                 required:
                 - data
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar kategori produk
       security: []
     post:
@@ -679,6 +731,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Tambah kategori (Superadmin)
       security:
       - bearerAuth: []
@@ -708,6 +764,8 @@ paths:
                 - data
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Detail kategori
       security: []
     put:
@@ -744,6 +802,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah kategori (Superadmin)
       security:
       - bearerAuth: []
@@ -765,6 +827,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Hapus kategori (Superadmin)
       security:
       - bearerAuth: []
@@ -793,6 +859,10 @@ paths:
                 - data
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar toko milik akun Admin UMKM
       security:
       - bearerAuth: []
@@ -828,6 +898,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Detail toko sendiri
       security:
       - bearerAuth: []
@@ -865,6 +939,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah profil toko sendiri
       security:
       - bearerAuth: []
@@ -927,6 +1005,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Statistik dashboard toko
       security:
       - bearerAuth: []
@@ -1057,6 +1139,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Pesanan masuk toko
       security:
       - bearerAuth: []
@@ -1107,6 +1193,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah status pesanan toko
       security:
       - bearerAuth: []
@@ -1293,6 +1383,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar produk toko sendiri
       security:
       - bearerAuth: []
@@ -1336,6 +1430,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Tambah produk toko
       security:
       - bearerAuth: []
@@ -1385,6 +1483,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah produk toko
       security:
       - bearerAuth: []
@@ -1412,6 +1514,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Hapus produk toko
       security:
       - bearerAuth: []
@@ -1560,6 +1666,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Monitoring stok toko
       security:
       - bearerAuth: []
@@ -1609,6 +1719,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Ubah stok dengan OCC
       security:
       - bearerAuth: []
@@ -1641,6 +1755,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Checkout keranjang (atomik, per toko)
       security:
       - bearerAuth: []
@@ -1761,6 +1879,10 @@ paths:
                 - meta
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Riwayat pesanan pembeli
       security:
       - bearerAuth: []
@@ -1794,6 +1916,8 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Batalkan pesanan pembeli
       security:
       - bearerAuth: []
@@ -1847,6 +1971,8 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Simulasikan hasil pembayaran
       security:
       - bearerAuth: []
@@ -1887,6 +2013,8 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Detail pesanan sesuai hak akses
       security:
       - bearerAuth: []
@@ -2064,6 +2192,8 @@ paths:
                 - meta
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Katalog produk lintas toko
       security: []
   /v1/products/{product}:
@@ -2098,6 +2228,8 @@ paths:
                 - data
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Detail produk publik
       security: []
   /v1/stores:
@@ -2233,6 +2365,8 @@ paths:
                 - meta
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar toko publik yang disetujui
       security: []
   /v1/stores/{store}:
@@ -2265,6 +2399,8 @@ paths:
                 - data
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Detail toko publik
       security: []
   /v1/stores/{store}/products:
@@ -2448,6 +2584,8 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Produk milik toko publik
       security: []
   /v1/admin/stats:
@@ -2526,6 +2664,10 @@ paths:
                 - data
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Statistik platform (Superadmin)
       security:
       - bearerAuth: []
@@ -2557,6 +2699,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Setujui pendaftaran toko
       security:
       - bearerAuth: []
@@ -2596,6 +2742,10 @@ paths:
           $ref: '#/components/responses/AuthenticationException'
         '422':
           $ref: '#/components/responses/ValidationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Tolak pendaftaran toko
       security:
       - bearerAuth: []
@@ -2627,6 +2777,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Suspend toko
       security:
       - bearerAuth: []
@@ -2658,6 +2812,10 @@ paths:
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Aktifkan kembali toko
       security:
       - bearerAuth: []
@@ -2790,6 +2948,10 @@ paths:
           $ref: '#/components/responses/ValidationException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar seluruh toko (Superadmin)
       security:
       - bearerAuth: []
@@ -2827,6 +2989,8 @@ paths:
                 - data
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Estimasi ongkos kirim dan tanggal pengiriman dengan kalender hari libur nasional
       security: []
   /v1/store-applications:
@@ -2858,6 +3022,8 @@ paths:
                 - data
         '422':
           $ref: '#/components/responses/ValidationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftarkan UMKM dan akun Admin UMKM
       security: []
   /v1/admin/store-applications:
@@ -2984,6 +3150,10 @@ paths:
           $ref: '#/components/responses/ValidationException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar pendaftaran UMKM
       security:
       - bearerAuth: []
@@ -3110,6 +3280,10 @@ paths:
           $ref: '#/components/responses/ValidationException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '403':
+          $ref: '#/components/responses/AuthorizationException'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
       summary: Daftar pengguna platform
       security:
       - bearerAuth: []
@@ -3226,6 +3400,9 @@ components:
         password:
           type: string
           minLength: 8
+        device_name:
+          type: string
+          maxLength: 100
       required:
       - email
       - password
@@ -3457,6 +3634,9 @@ components:
         password_confirmation:
           type: string
           minLength: 8
+        device_name:
+          type: string
+          maxLength: 100
       required:
       - name
       - email
@@ -4039,8 +4219,12 @@ components:
               message:
                 type: string
                 description: Error overview.
+              code:
+                type: string
+                example: UNAUTHENTICATED
             required:
             - message
+            - code
     ModelNotFoundException:
       description: Not found
       content:
@@ -4051,8 +4235,12 @@ components:
               message:
                 type: string
                 description: Error overview.
+              code:
+                type: string
+                example: NOT_FOUND
             required:
             - message
+            - code
     AuthorizationException:
       description: Authorization error
       content:
@@ -4063,13 +4251,39 @@ components:
               message:
                 type: string
                 description: Error overview.
+              code:
+                type: string
+                example: FORBIDDEN
             required:
             - message
+            - code
+    TooManyRequests:
+      description: Too many requests (rate limit exceeded)
+      headers:
+        Retry-After:
+          description: Jumlah detik sebelum klien boleh mencoba ulang
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Terlalu banyak permintaan. Coba lagi nanti.
+              code:
+                type: string
+                example: TOO_MANY_REQUESTS
+            required:
+            - message
+            - code
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: Sanctum token
+      description: Token Laravel Sanctum berumur pendek dari POST /v1/auth/login atau POST /v1/auth/register
 tags:
 - name: Address
   description: Alamat pengiriman pembeli

@@ -29,6 +29,7 @@ class MyStoreStockController extends Controller
     public function update(UpdateStockRequest $request, Store $store, Stock $stock): StockResource
     {
         $this->storeService->authorizeOwner($request->user(), $store);
+        $this->service->ensureBelongsToStore($stock, $store);
 
         return new StockResource($this->service->updateStock($stock, $request->validated()));
     }

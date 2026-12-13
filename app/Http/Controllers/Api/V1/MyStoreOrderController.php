@@ -11,6 +11,7 @@ use App\Services\OrderService;
 use App\Services\StoreService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class MyStoreOrderController extends Controller
@@ -41,6 +42,8 @@ class MyStoreOrderController extends Controller
     public function updateStatus(Request $request, Store $store, Order $order): OrderResource
     {
         $this->storeService->authorizeOwner($request->user(), $store);
+        $this->service->ensureBelongsToStore($order, $store);
+        Gate::authorize('updateStatus', $order);
 
         $validated = $request->validate([
             'status' => ['required', Rule::enum(OrderStatus::class)],

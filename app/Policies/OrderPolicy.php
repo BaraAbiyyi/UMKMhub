@@ -4,36 +4,56 @@ namespace App\Policies;
 
 use App\Models\Order;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class OrderPolicy
 {
-    /**
-     * Melihat detail pesanan: pembeli, pemilik toko pesanan, atau superadmin.
-     */
-    public function view(User $user, Order $order): bool
+    public function before(User $user, string $ability): ?bool
     {
-        return $user->isSuperadmin()
-            || $order->user_id === $user->id
-            || $order->store?->owner_id === $user->id;
+        return $user->isSuperadmin() ? true : null;
     }
 
     /**
-     * Pembatalan pesanan oleh pembeli.
+     * Melihat detail pesanan: pembeli atau pemilik toko pesanan; lainnya 404 agar ID tidak bocor (anti-BOLA).
      */
-    public function cancel(User $user, Order $order): bool
+    public function view(User $user, Order $order): Response
     {
-        if ($user->isSuperadmin()) {
-            return true;
-        }
+        $order->loadMissing('store');
 
-        return $order->user_id === $user->id && $order->canBeCancelledByBuyer();
+        return ($order->user_id === $user->id || $order->store?->owner_id === $user->id)
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 
     /**
-     * Ubah status pesanan: hanya pemilik toko pesanan atau superadmin.
+     * Pembatalan pesanan: hanya pemilik pesanan (validasi transisi status di OrderService).
      */
-    public function updateStatus(User $user, Order $order): bool
+    public function cancel(User $user, Order $order): Response
     {
-        return $user->isSuperadmin() || $order->store?->owner_id === $user->id;
+        return $order->user_id === $user->id
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
+     * Simulasi pembayaran: hanya pembeli pemilik pesanan (cegah BOLA dengan 404).
+     */
+    public function pay(User $user, Order $order): Response
+    {
+        return $order->user_id === $user->id
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
+    /**
+     * Ubah status pesanan: hanya pemilik toko pesanan (cegah BOLA lintas toko dengan 404).
+     */
+    public function updateStatus(User $user, Order $order): Response
+    {
+        $order->loadMissing('store');
+
+        return $order->store?->owner_id === $user->id
+            ? Response::allow()
+            : Response::denyAsNotFound();
     }
 }

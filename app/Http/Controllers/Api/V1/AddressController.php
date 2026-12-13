@@ -10,6 +10,7 @@ use App\Models\Address;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Gate;
 
 class AddressController extends Controller
 {
@@ -27,14 +28,14 @@ class AddressController extends Controller
 
     public function update(UpdateAddressRequest $request, Address $address): AddressResource
     {
-        $this->authorizeAddress($request, $address);
+        Gate::authorize('update', $address);
 
         return new AddressResource($this->persist($request->user(), $request->validated(), $address));
     }
 
-    public function destroy(Request $request, Address $address): JsonResponse
+    public function destroy(Address $address): JsonResponse
     {
-        $this->authorizeAddress($request, $address);
+        Gate::authorize('delete', $address);
         $address->delete();
 
         return response()->json(['message' => 'Alamat dihapus.']);
@@ -58,10 +59,5 @@ class AddressController extends Controller
         }
 
         return $user->addresses()->create($data);
-    }
-
-    private function authorizeAddress(Request $request, Address $address): void
-    {
-        abort_unless($address->user_id === $request->user()->id, 403, 'Alamat bukan milik Anda.');
     }
 }

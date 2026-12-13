@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 
 class MyStoreProductController extends Controller
 {
@@ -46,6 +47,7 @@ class MyStoreProductController extends Controller
     {
         $this->storeService->authorizeOwner($request->user(), $store);
         $this->service->ensureBelongsToStore($product, $store);
+        Gate::authorize('update', $product);
 
         return new ProductResource($this->service->update($product, $request->validated()));
     }
@@ -54,6 +56,7 @@ class MyStoreProductController extends Controller
     {
         $this->storeService->authorizeOwner($request->user(), $store);
         $this->service->ensureBelongsToStore($product, $store);
+        Gate::authorize('delete', $product);
 
         $this->service->delete($product);
 
