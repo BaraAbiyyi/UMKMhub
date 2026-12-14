@@ -1,0 +1,58 @@
+---
+title: "C4 Level 2 — Container Diagram: UMKMHub Modular Monolith (2026-12-14)"
+---
+flowchart TB
+    CUST["Pembeli / Customer<br/>[Person]<br/>Belanja, keranjang & checkout"]
+    UMKM["Admin UMKM<br/>[Person]<br/>Kelola toko, produk & stok"]
+    ADMIN["Superadmin<br/>[Person]<br/>Moderasi toko & kategori"]
+
+    CLIENTS["Web Browser & API Clients<br/>[Container: Blade SSR + Tailwind 4 / REST Client / Mobile]<br/>Antarmuka Web UMKMHub & konsumsi REST API v1 (OpenAPI 3.1)"]
+
+    subgraph BOUNDARY["Sistem UMKMHub [Software System]"]
+        API["UMKMHub Application<br/>[Container: Laravel 13 · PHP 8.5 — Modular Monolith]<br/>1 Unit Deployment · REST API v1 + Sanctum + Rate Limit + CORS<br/>Modul: Identity, Store, Catalog, Order, Shipping, Calendar, Notification"]
+        DB[("Database Relasional<br/>[Container: SQLite / MySQL 8]<br/>1 Skema · Kepemilikan tabel per modul<br/>Transaksi ACID + OCC stok")]
+        CACHE[("Cache & Queue Store<br/>[Container: Database / File Cache]<br/>Cache holidays:{country}:{year}<br/>& tabel jobs untuk antrian")]
+        WORKER["Queue Worker (Rencana Minggu 12)<br/>[Container: php artisan queue:work]<br/>Memproses event notifikasi asinkron"]
+    end
+
+    HOLIDAY["Nager.Date Public Holiday API<br/>[External System: HTTPS REST]<br/>Daftar hari libur nasional ID"]
+    MAIL["Mail / SMTP Server<br/>[External System: SMTP / Log]<br/>Pengiriman email notifikasi"]
+
+    CUST -- "Belanja & pantau pesanan<br/>[HTTPS]" --> CLIENTS
+    UMKM -- "Kelola toko, produk & stok<br/>[HTTPS]" --> CLIENTS
+    ADMIN -- "Moderasi toko & kategori<br/>[HTTPS]" --> CLIENTS
+
+    CLIENTS -- "Render Blade (Session) & REST /api/v1/*<br/>[HTTPS / HTML & JSON · Sanctum Bearer]" --> API
+
+    API -- "Baca/tulis data domain<br/>[SQL · Eloquent / ACID]" --> DB
+    API -- "Simpan cache hari libur & antri job<br/>[Cache / Queue API]" --> CACHE
+    API -. "Dispatch event OrderStatusChanged<br/>[Queue job — Minggu 12]" .-> WORKER
+    WORKER -. "Ambil job dari tabel jobs<br/>[SQL]" .-> CACHE
+    WORKER -. "Kirim email notifikasi<br/>[SMTP]" .-> MAIL
+    API -- "Ambil kalender libur (HolidayClient)<br/>[HTTPS / JSON · timeout, retry, fail-open]" --> HOLIDAY
+
+    subgraph LEGEND["Legenda — C4 Level 2 (2026-12-14)"]
+        direction LR
+        LG1["[Person] Pengguna"]
+        LG2["[Container] Klien Web & API"]
+        LG3["[Container] Aplikasi Modular Monolith"]
+        LG4["[Container] Database / Store / Worker"]
+        LG5["[External] Sistem Eksternal"]
+        LG6["Garis solid: aktif saat ini (M11) · Garis putus-putus: aktivasi queue Minggu 12"]
+    end
+
+    classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,font-weight:bold
+    classDef client fill:#2563EB,stroke:#1D4ED8,color:#FFFFFF
+    classDef app fill:#8B1D3B,stroke:#5E1226,color:#FFFFFF,font-weight:bold
+    classDef store fill:#0F766E,stroke:#115E59,color:#FFFFFF
+    classDef worker fill:#F8FAFC,stroke:#8B1D3B,stroke-dasharray: 5 5,color:#8B1D3B
+    classDef external fill:#6B7280,stroke:#4B5563,color:#FFFFFF
+    classDef note fill:#FEF3C7,stroke:#D97706,color:#92400E
+
+    class CUST,UMKM,ADMIN,LG1 person
+    class CLIENTS,LG2 client
+    class API,LG3 app
+    class DB,CACHE,LG4 store
+    class WORKER worker
+    class HOLIDAY,MAIL,LG5 external
+    class LG6 note

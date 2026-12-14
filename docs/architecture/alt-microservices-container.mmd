@@ -1,0 +1,83 @@
+---
+title: "Rancangan Alternatif Microservices — UMKMHub (Tidak Diimplementasikan, 2026-12-14)"
+---
+flowchart TB
+    CLIENT["Web / Mobile / API Client<br/>[Container: SPA / Mobile / Blade]"]
+    GW["API Gateway<br/>[Container: Kong / NGINX / Traefik]<br/>Routing · Validasi JWT/Token · Rate Limit · CORS · TLS"]
+    SD["Service Discovery<br/>[Container: Consul / Kubernetes DNS]<br/>Resolusi host:port dinamis antar-service"]
+    OBS["Distributed Observability<br/>[Container: OpenTelemetry + Jaeger + Prometheus]<br/>Distributed tracing, log terpusat & alarm"]
+
+    subgraph SERVICES["Kumpulan Microservices Independen (6 Unit Deployment Terpisah)"]
+        direction LR
+        ID_SVC["Identity Service<br/>[Container: PHP/Laravel]<br/>Auth · Token · Alamat"]
+        ST_SVC["Store Service<br/>[Container: PHP/Laravel]<br/>Pengajuan · Moderasi Toko"]
+        SHP_SVC["Shipping & Calendar Service<br/>[Container: PHP/Laravel]<br/>Estimasi Kirim · Holiday Adapter"]
+        ORD_SVC["Order Service<br/>[Container: PHP/Laravel]<br/>Cart · Checkout · Saga Pembayaran"]
+        CAT_SVC["Catalog Service<br/>[Container: PHP/Laravel]<br/>Kategori · Produk · Stok OCC"]
+        NTF_SVC["Notification Service<br/>[Container: Worker / PHP]<br/>Consumer Event · Email / Push"]
+    end
+
+    subgraph DATABASES["Database per Service (Tanpa Shared DB / Tanpa FK Lintas Service)"]
+        direction LR
+        ID_DB[("DB Identity<br/>[MySQL/PG]<br/>users, tokens, addresses")]
+        ST_DB[("DB Store<br/>[MySQL/PG]<br/>stores")]
+        SHP_CACHE[("Cache Shipping<br/>[Redis]<br/>holidays:*")]
+        ORD_DB[("DB Order<br/>[MySQL/PG]<br/>carts, orders, payments")]
+        CAT_DB[("DB Catalog<br/>[MySQL/PG]<br/>categories, products, stocks")]
+        NTF_DB[("DB Notification<br/>[MySQL/PG]<br/>delivery_logs")]
+    end
+
+    BROKER["Message Broker<br/>[Container: RabbitMQ / Kafka / Redis Streams]<br/>Topik: order.status_changed · catalog.product_updated"]
+    HOLIDAY["Nager.Date Public Holiday API<br/>[External System: HTTPS/JSON]"]
+    MAIL["Mail / SMTP Provider<br/>[External System: SMTP/API]"]
+
+    COST["Biaya Tambahan Arsitektur Alternatif:<br/>• 6 pipeline CI/CD terpisah + orkestrasi Docker/Kubernetes<br/>• 5 database terpisah + 1 Redis + pelepasan seluruh FK lintas tabel<br/>• Konsistensi eventual + pola Saga kompensasi stok saat checkout gagal<br/>• Latensi jaringan + timeout/retry/circuit breaker antar-service<br/>• Contract testing antar-service (Pact) + distributed tracing"]
+
+    CLIENT -- "HTTPS / JSON" --> GW
+    GW -- "REST" --> ID_SVC
+    GW -- "REST" --> SHP_SVC
+    GW -- "REST" --> ST_SVC
+    GW -- "REST" --> ORD_SVC
+    GW -- "REST" --> CAT_SVC
+    GW -. "Lookup instance" .-> SD
+
+    ORD_SVC -- "REST sinkron (cek alamat & status toko)" --> ST_SVC
+    ORD_SVC -- "REST sinkron + timeout, retry, circuit breaker<br/>(reservasi stok & validasi harga)" --> CAT_SVC
+    ORD_SVC -. "Publish event OrderStatusChanged & Saga" .-> BROKER
+    BROKER -. "Consume notifikasi asinkron" .-> NTF_SVC
+    BROKER -. "Kompensasi stok (Saga)" .-> CAT_SVC
+
+    SHP_SVC -- "HTTPS / JSON" --> HOLIDAY
+    NTF_SVC -- "SMTP / API" --> MAIL
+
+    ID_SVC --> ID_DB
+    ST_SVC --> ST_DB
+    CAT_SVC --> CAT_DB
+    ORD_SVC --> ORD_DB
+    SHP_SVC --> SHP_CACHE
+    NTF_SVC --> NTF_DB
+
+    SERVICES -. "Traces & metrics" .-> OBS
+
+    subgraph LEGEND["Legenda — Alternatif Microservices (2026-12-14)"]
+        direction LR
+        M1["Gateway / Infra Pendukung"]
+        M2["Microservice Independen"]
+        M3["Database per Service"]
+        M4["Message Broker (Asinkron)"]
+        M5["Garis solid: HTTP/SQL sinkron · Garis putus-putus: event/broker/telemetry"]
+    end
+
+    classDef infra fill:#8B1D3B,stroke:#5E1226,color:#FFFFFF,font-weight:bold
+    classDef service fill:#1D4ED8,stroke:#1E40AF,color:#FFFFFF,font-weight:bold
+    classDef db fill:#0F766E,stroke:#115E59,color:#FFFFFF
+    classDef broker fill:#B45309,stroke:#78350F,color:#FFFFFF,font-weight:bold
+    classDef external fill:#6B7280,stroke:#4B5563,color:#FFFFFF
+    classDef cost fill:#FEF2F2,stroke:#DC2626,color:#991B1B
+
+    class GW,SD,OBS,M1 infra
+    class ID_SVC,ST_SVC,CAT_SVC,ORD_SVC,SHP_SVC,NTF_SVC,M2 service
+    class ID_DB,ST_DB,CAT_DB,ORD_DB,SHP_CACHE,NTF_DB,M3 db
+    class BROKER,M4 broker
+    class CLIENT,HOLIDAY,MAIL external
+    class COST,M5 cost

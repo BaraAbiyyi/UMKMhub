@@ -1,0 +1,37 @@
+---
+title: "C4 Level 1 — System Context: UMKMHub (2026-12-14)"
+---
+flowchart TB
+    CUST["Pembeli / Customer<br/>[Person]<br/>Menjelajah produk, mengelola keranjang,<br/>checkout & memantau pesanan"]
+    UMKM["Admin UMKM<br/>[Person]<br/>Mendaftarkan toko, mengelola produk,<br/>stok OCC & memproses pesanan"]
+    ADMIN["Superadmin Platform<br/>[Person]<br/>Menyetujui/menolak/suspend toko,<br/>kelola kategori & statistik platform"]
+
+    SYSTEM["UMKMHub Marketplace & API<br/>[Software System]<br/>Laravel 13 · PHP 8.5 — Modular Monolith<br/>Web Blade SSR + REST API v1 (48 endpoint)"]
+
+    HOLIDAY["Nager.Date Public Holiday API<br/>[Software System — External]<br/>REST JSON — Kalender hari libur nasional ID"]
+    MAIL["Mail / SMTP Server<br/>[Software System — External]<br/>SMTP / Log Channel — Pengiriman notifikasi email"]
+
+    CUST -- "Belanja & pantau pesanan<br/>[HTTPS / HTML & JSON]" --> SYSTEM
+    UMKM -- "Kelola toko, produk, stok & pesanan<br/>[HTTPS / HTML & JSON]" --> SYSTEM
+    ADMIN -- "Moderasi toko & kelola kategori<br/>[HTTPS / HTML & JSON]" --> SYSTEM
+
+    SYSTEM -- "Cek hari libur untuk estimasi kirim<br/>[HTTPS / JSON · timeout, retry, cache, fail-open]" --> HOLIDAY
+    SYSTEM -. "Kirim notifikasi status pesanan (Minggu 12)<br/>[SMTP / Queue]" .-> MAIL
+
+    subgraph LEGEND["Legenda — C4 Level 1 (2026-12-14)"]
+        direction LR
+        L1["[Person] Aktor Pengguna"]
+        L2["[Software System] Sistem Utama"]
+        L3["[External System] Sistem Eksternal"]
+        L4["Garis solid: komunikasi sinkron · Garis putus-putus: asinkron / rencana Minggu 12"]
+    end
+
+    classDef person fill:#08427B,stroke:#052E56,color:#FFFFFF,font-weight:bold
+    classDef system fill:#8B1D3B,stroke:#5E1226,color:#FFFFFF,font-weight:bold
+    classDef external fill:#6B7280,stroke:#4B5563,color:#FFFFFF
+    classDef note fill:#F8FAFC,stroke:#CBD5E1,color:#334155
+
+    class CUST,UMKM,ADMIN,L1 person
+    class SYSTEM,L2 system
+    class HOLIDAY,MAIL,L3 external
+    class L4 note
