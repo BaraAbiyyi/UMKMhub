@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Requests\Order;
+namespace App\Modules\Order\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class SimulatePaymentRequest extends FormRequest
+class CheckoutRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -14,7 +14,7 @@ class SimulatePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'result' => ['required', 'string', 'in:success,failed,expired'],
+            'address_id' => ['required', 'integer', 'exists:addresses,id'],
         ];
     }
 }

@@ -1,23 +1,40 @@
 <?php
 
-namespace App\Services;
+namespace App\Modules\Order\Services;
 
-use App\Models\Cart;
-use App\Models\CartItem;
 use App\Models\User;
-use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Contracts\ProductCatalog;
+use App\Modules\Order\Models\Cart;
+use App\Modules\Order\Models\CartItem;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class CartService
 {
+    public function __construct(private ProductCatalog $catalog) {}
+
     public function getCart(User $user): Cart
     {
-        return Cart::firstOrCreate(['user_id' => $user->id])
-            ->load(['items.product.store', 'items.product.stock']);
+        $cart = Cart::firstOrCreate(['user_id' => $user->id])->load('items');
+
+        $productIds = $cart->items
+            ->pluck('product_id')
+            ->map(fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $summaries = $this->catalog->findMany($productIds);
+
+        foreach ($cart->items as $item) {
+            $item->setProductSummary($summaries[(int) $item->product_id] ?? null);
+        }
+
+        return $cart;
     }
 
     public function addItem(User $user, int $productId, int $quantity): Cart
     {
-        $product = Product::findOrFail($productId);
+        if ($this->catalog->find($productId) === null) {
+            throw new NotFoundHttpException('Resource tidak ditemukan.');
+        }
 
         $cart = Cart::firstOrCreate(['user_id' => $user->id]);
 
@@ -60,15 +77,17 @@ class CartService
         $shipping = (int) config('umkmhub.shipping_cost');
 
         return $cart->items
-            ->groupBy(fn ($item) => $item->product->store_id)
+            ->filter(fn (CartItem $item): bool => $item->productSummary() !== null)
+            ->groupBy(fn (CartItem $item): int => $item->productSummary()->storeId)
             ->map(function ($items) use ($shipping) {
-                $subtotal = $items->sum(fn ($item) => (int) $item->product->price * $item->quantity);
+                $subtotal = $items->sum(fn (CartItem $item): int => $item->productSummary()->price * $item->quantity);
+                $firstSummary = $items->first()->productSummary();
 
                 return [
                     'store' => [
-                        'id' => $items->first()->product->store->id,
-                        'name' => $items->first()->product->store->name,
-                        'slug' => $items->first()->product->store->slug,
+                        'id' => $firstSummary->storeId,
+                        'name' => (string) $firstSummary->storeName,
+                        'slug' => (string) $firstSummary->storeSlug,
                     ],
                     'subtotal' => $subtotal,
                     'shipping_cost' => $shipping,

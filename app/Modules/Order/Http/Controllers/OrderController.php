@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Order\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Order\CheckoutRequest;
-use App\Http\Requests\Order\SimulatePaymentRequest;
-use App\Http\Resources\OrderResource;
-use App\Models\Order;
-use App\Services\OrderService;
+use App\Modules\Order\Http\Requests\CheckoutRequest;
+use App\Modules\Order\Http\Requests\SimulatePaymentRequest;
+use App\Modules\Order\Http\Resources\OrderResource;
+use App\Modules\Order\Models\Order;
+use App\Modules\Order\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;

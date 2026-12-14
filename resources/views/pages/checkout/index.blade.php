@@ -69,7 +69,7 @@
                     <h2 class="border-b border-mist px-5 py-4 text-lg font-bold text-ink">Rincian pesanan</h2>
 
                     @foreach ($groups as $group)
-                        @php $storeItems = $cart->items->filter(fn ($item) => $item->product->store_id === $group['store']['id']); @endphp
+                        @php $storeItems = $cart->items->filter(fn ($item) => $item->productSummary()?->storeId === $group['store']['id']); @endphp
                         <div class="border-b border-mist/70 last:border-0">
                             <div class="flex items-center justify-between gap-2 bg-canvas px-5 py-2 text-sm">
                                 <span class="inline-flex items-center gap-1 font-semibold text-ink">
@@ -79,12 +79,13 @@
                             </div>
                             <ul class="divide-y divide-mist/60">
                                 @foreach ($storeItems as $item)
+                                    @php $summary = $item->productSummary(); @endphp
                                     <li class="flex items-center gap-3 px-5 py-3 text-sm">
                                         <span class="min-w-0 flex-1">
-                                            <span class="block truncate font-medium text-ink">{{ $item->product->name }}</span>
-                                            <span class="text-ink-muted">{{ $item->quantity }} &times; {{ rupiah($item->product->price) }}</span>
+                                            <span class="block truncate font-medium text-ink">{{ $summary?->name }}</span>
+                                            <span class="text-ink-muted">{{ $item->quantity }} &times; {{ rupiah($summary?->price ?? 0) }}</span>
                                         </span>
-                                        <span class="font-semibold text-ink">{{ rupiah($item->product->price * $item->quantity) }}</span>
+                                        <span class="font-semibold text-ink">{{ rupiah(($summary?->price ?? 0) * $item->quantity) }}</span>
                                     </li>
                                 @endforeach
                             </ul>

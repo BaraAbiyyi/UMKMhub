@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\OrderStatus;
-use App\Models\Order;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Order\Models\Order;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -14,6 +14,8 @@ use Illuminate\Support\Str;
  */
 class OrderFactory extends Factory
 {
+    protected $model = Order::class;
+
     /**
      * @return array<string, mixed>
      */

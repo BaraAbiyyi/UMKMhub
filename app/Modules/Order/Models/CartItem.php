@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Order\Models;
 
-use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Data\ProductSummary;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +16,9 @@ class CartItem extends Model
         'product_id',
         'quantity',
     ];
+
+    /** Ringkasan DTO produk dari modul Catalog (bukan relasi Eloquent lintas modul). */
+    private ?ProductSummary $productSummary = null;
 
     /**
      * @return array<string, string>
@@ -32,8 +35,13 @@ class CartItem extends Model
         return $this->belongsTo(Cart::class);
     }
 
-    public function product(): BelongsTo
+    public function setProductSummary(?ProductSummary $summary): void
     {
-        return $this->belongsTo(Product::class);
+        $this->productSummary = $summary;
+    }
+
+    public function productSummary(): ?ProductSummary
+    {
+        return $this->productSummary;
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-use App\Services\OrderService;
+use App\Modules\Order\Services\OrderService;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::call(fn () => app(OrderService::class)->expireOverdueOrders())

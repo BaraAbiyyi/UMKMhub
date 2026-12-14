@@ -1,22 +1,21 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Order\Models;
 
-use App\Modules\Catalog\Models\Product;
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class OrderItem extends Model
+class Payment extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'order_id',
-        'product_id',
-        'product_name',
-        'unit_price',
-        'quantity',
+        'method',
+        'status',
+        'paid_at',
     ];
 
     /**
@@ -25,23 +24,13 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
-            'unit_price' => 'integer',
-            'quantity' => 'integer',
+            'status' => PaymentStatus::class,
+            'paid_at' => 'datetime',
         ];
     }
 
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
-    }
-
-    public function product(): BelongsTo
-    {
-        return $this->belongsTo(Product::class);
-    }
-
-    public function subtotal(): int
-    {
-        return $this->unit_price * $this->quantity;
     }
 }

@@ -1,17 +1,18 @@
 <?php
 
-namespace App\Services;
+namespace App\Modules\Order\Services;
 
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\CartEmptyException;
 use App\Exceptions\InvalidStatusTransitionException;
-use App\Models\Cart;
-use App\Models\Order;
-use App\Models\Payment;
 use App\Models\Store;
 use App\Models\User;
 use App\Modules\Catalog\Contracts\ProductCatalog;
+use App\Modules\Order\Events\OrderStatusChanged;
+use App\Modules\Order\Models\Cart;
+use App\Modules\Order\Models\Order;
+use App\Modules\Order\Models\Payment;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -21,7 +22,7 @@ class OrderService
     public function __construct(private ProductCatalog $catalog) {}
 
     /**
-     * Checkout atomik: satu pesanan per toko, stok dipotong dengan row-level lock.
+     * Checkout atomik: satu pesanan per toko, stok dipotong dengan row-level lock via kontrak ProductCatalog.
      *
      * @return Collection<int, Order>
      */
@@ -118,6 +119,8 @@ class OrderService
                 });
             }
 
+            $previousStatus = $order->status;
+
             $payment = $order->payment ?? Payment::create([
                 'order_id' => $order->id,
                 'method' => 'simulation',
@@ -125,20 +128,24 @@ class OrderService
             ]);
 
             if ($result === 'success') {
-                $order->update(['status' => OrderStatus::Paid, 'expires_at' => null]);
+                $nextStatus = OrderStatus::Paid;
+                $order->update(['status' => $nextStatus, 'expires_at' => null]);
                 $payment->update(['status' => PaymentStatus::Success, 'paid_at' => now()]);
             } else {
-                $order->update(['status' => OrderStatus::Cancelled, 'expires_at' => null]);
+                $nextStatus = OrderStatus::Cancelled;
+                $order->update(['status' => $nextStatus, 'expires_at' => null]);
                 $payment->update(['status' => $result === 'expired' ? PaymentStatus::Expired : PaymentStatus::Failed]);
                 $this->restoreStock($order);
             }
+
+            $this->dispatchStatusChanged($order, $previousStatus, $nextStatus);
 
             return $order->fresh(['store', 'items', 'payment']);
         }, attempts: 3);
     }
 
     /**
-     * Pembatalan pesanan. Stok dikembalikan bila pesanan sudah dibayar.
+     * Pembatalan pesanan. Stok dikembalikan bila pesanan sudah dibayar atau belum dibayar.
      */
     public function cancel(Order $order): Order
     {
@@ -147,7 +154,8 @@ class OrderService
                 throw new InvalidStatusTransitionException($order->status, OrderStatus::Cancelled);
             }
 
-            $wasPaid = in_array($order->status, [OrderStatus::Paid], strict: true);
+            $previousStatus = $order->status;
+            $wasPaid = in_array($previousStatus, [OrderStatus::Paid], strict: true);
 
             $order->update(['status' => OrderStatus::Cancelled, 'expires_at' => null]);
 
@@ -158,6 +166,7 @@ class OrderService
             }
 
             $this->restoreStock($order);
+            $this->dispatchStatusChanged($order, $previousStatus, OrderStatus::Cancelled);
 
             return $order->fresh(['store', 'items', 'payment']);
         }, attempts: 3);
@@ -172,7 +181,10 @@ class OrderService
             throw new InvalidStatusTransitionException($order->status, $next);
         }
 
+        $previousStatus = $order->status;
         $order->update(['status' => $next]);
+
+        $this->dispatchStatusChanged($order, $previousStatus, $next);
 
         return $order->fresh(['store', 'items', 'payment']);
     }
@@ -190,9 +202,11 @@ class OrderService
 
         foreach ($expired as $order) {
             DB::transaction(function () use ($order) {
+                $previousStatus = $order->status;
                 $order->update(['status' => OrderStatus::Cancelled, 'expires_at' => null]);
                 $order->payment?->update(['status' => PaymentStatus::Expired]);
                 $this->restoreStock($order);
+                $this->dispatchStatusChanged($order, $previousStatus, OrderStatus::Cancelled);
             }, attempts: 3);
         }
 
@@ -212,5 +226,18 @@ class OrderService
         foreach ($order->items as $item) {
             $this->catalog->restoreStock((int) $item->product_id, (int) $item->quantity);
         }
+    }
+
+    private function dispatchStatusChanged(Order $order, OrderStatus $previous, OrderStatus $next): void
+    {
+        OrderStatusChanged::dispatch(
+            orderId: (int) $order->id,
+            orderCode: (string) $order->code,
+            buyerId: (int) $order->user_id,
+            storeId: (int) $order->store_id,
+            previousStatus: $previous->value,
+            newStatus: $next->value,
+            occurredAt: now()->toIso8601String(),
+        );
     }
 }

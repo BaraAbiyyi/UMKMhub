@@ -4,15 +4,15 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Models\Address;
-use App\Models\Cart;
-use App\Models\CartItem;
 use App\Models\Store;
 use App\Models\User;
 use App\Modules\Calendar\Contracts\HolidayCalendar;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\Stock;
-use App\Services\OrderService;
+use App\Modules\Order\Models\Cart;
+use App\Modules\Order\Models\CartItem;
+use App\Modules\Order\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;

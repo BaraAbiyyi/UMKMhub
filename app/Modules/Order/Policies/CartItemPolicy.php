@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Policies;
+namespace App\Modules\Order\Policies;
 
-use App\Models\CartItem;
 use App\Models\User;
+use App\Modules\Order\Models\CartItem;
 use Illuminate\Auth\Access\Response;
 
 class CartItemPolicy

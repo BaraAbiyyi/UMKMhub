@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Order\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Cart\StoreCartItemRequest;
-use App\Http\Requests\Cart\UpdateCartItemRequest;
-use App\Http\Resources\CartItemResource;
-use App\Models\CartItem;
-use App\Services\CartService;
+use App\Modules\Order\Http\Requests\StoreCartItemRequest;
+use App\Modules\Order\Http\Requests\UpdateCartItemRequest;
+use App\Modules\Order\Http\Resources\CartItemResource;
+use App\Modules\Order\Models\Cart;
+use App\Modules\Order\Models\CartItem;
+use App\Modules\Order\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,7 +49,7 @@ class CartController extends Controller
         return $this->payload($this->service->removeItem($cartItem));
     }
 
-    private function payload($cart): JsonResponse
+    private function payload(Cart $cart): JsonResponse
     {
         $groups = $this->service->groupedSummary($cart);
         $grandTotal = array_sum(array_column($groups, 'total'));

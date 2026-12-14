@@ -4,14 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Models\Address;
-use App\Models\Cart;
-use App\Models\CartItem;
-use App\Models\Order;
 use App\Models\Store;
 use App\Models\User;
 use App\Modules\Catalog\Models\Category;
 use App\Modules\Catalog\Models\Product;
 use App\Modules\Catalog\Models\Stock;
+use App\Modules\Order\Models\Cart;
+use App\Modules\Order\Models\CartItem;
+use App\Modules\Order\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

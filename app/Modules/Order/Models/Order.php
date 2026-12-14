@@ -1,8 +1,11 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Order\Models;
 
 use App\Enums\OrderStatus;
+use App\Models\Store;
+use App\Models\User;
+use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +15,7 @@ use Illuminate\Support\Str;
 
 class Order extends Model
 {
+    /** @use HasFactory<OrderFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -25,6 +29,11 @@ class Order extends Model
         'shipping_address',
         'expires_at',
     ];
+
+    protected static function newFactory(): OrderFactory
+    {
+        return OrderFactory::new();
+    }
 
     /**
      * @return array<string, string>
