@@ -1,7 +1,7 @@
 openapi: 3.1.2
 info:
   title: UMKMHub API
-  version: 1.4.0
+  version: 1.5.0
   description: 'Kontrak OpenAPI resmi UMKMHub: marketplace multi-toko dengan pembayaran simulasi. Semua
     endpoint memakai prefix /api/v1 dan format JSON. Autentikasi memakai Bearer token Sanctum dengan
     abilities sesuai peran dan masa berlaku eksplisit (expires_at). Peran: pengunjung, customer (pembeli),
@@ -183,34 +183,10 @@ paths:
                     const: Registrasi berhasil.
                   data:
                     type: object
+                    additionalProperties: false
                     properties:
                       user:
-                        type: object
-                        properties:
-                          id:
-                            type: integer
-                          name:
-                            type: string
-                          email:
-                            type: string
-                          role:
-                            type: string
-                            enum:
-                            - superadmin
-                            - umkm_admin
-                            - customer
-                          role_label:
-                            type: string
-                            enum:
-                            - Superadmin
-                            - Admin UMKM
-                            - Pembeli
-                        required:
-                        - id
-                        - name
-                        - email
-                        - role
-                        - role_label
+                        $ref: '#/components/schemas/UserResource'
                       token_type:
                         type: string
                         const: Bearer
@@ -259,39 +235,14 @@ paths:
                 properties:
                   data:
                     type: object
+                    additionalProperties: false
                     properties:
                       user:
-                        type: object
-                        properties:
-                          id:
-                            type: integer
-                          name:
-                            type: string
-                          email:
-                            type: string
-                          role:
-                            type: string
-                            enum:
-                            - superadmin
-                            - umkm_admin
-                            - customer
-                          role_label:
-                            type: string
-                            enum:
-                            - Superadmin
-                            - Admin UMKM
-                            - Pembeli
-                          stores:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/Store'
-                        required:
-                        - id
-                        - name
-                        - email
-                        - role
-                        - role_label
-                        - stores
+                        allOf:
+                        - $ref: '#/components/schemas/UserResource'
+                        - type: object
+                          required:
+                          - stores
                       token_type:
                         type: string
                         const: Bearer
@@ -373,42 +324,11 @@ paths:
                 type: object
                 properties:
                   data:
-                    type: object
-                    properties:
-                      id:
-                        type: integer
-                      name:
-                        type: string
-                      email:
-                        type: string
-                      role:
-                        type: string
-                        enum:
-                        - superadmin
-                        - umkm_admin
-                        - customer
-                      role_label:
-                        type: string
-                        enum:
-                        - Superadmin
-                        - Admin UMKM
-                        - Pembeli
-                      stores:
-                        type: array
-                        items:
-                          $ref: '#/components/schemas/Store'
-                      created_at:
-                        type:
-                        - string
-                        - 'null'
-                    required:
-                    - id
-                    - name
-                    - email
-                    - role
-                    - role_label
-                    - stores
-                    - created_at
+                    allOf:
+                    - $ref: '#/components/schemas/UserResource'
+                    - type: object
+                      required:
+                      - stores
                 required:
                 - data
         '401':
@@ -443,9 +363,19 @@ paths:
                           type: object
                           properties:
                             store:
-                              type: array
-                              items: {}
-                            items: {}
+                              type: object
+                              additionalProperties: false
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  type: string
+                                slug:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                              - slug
                             subtotal:
                               type: integer
                             shipping_cost:
@@ -454,7 +384,6 @@ paths:
                               type: integer
                           required:
                           - store
-                          - items
                           - subtotal
                           - shipping_cost
                           - total
@@ -507,9 +436,19 @@ paths:
                           type: object
                           properties:
                             store:
-                              type: array
-                              items: {}
-                            items: {}
+                              type: object
+                              additionalProperties: false
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  type: string
+                                slug:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                              - slug
                             subtotal:
                               type: integer
                             shipping_cost:
@@ -518,7 +457,6 @@ paths:
                               type: integer
                           required:
                           - store
-                          - items
                           - subtotal
                           - shipping_cost
                           - total
@@ -580,9 +518,19 @@ paths:
                           type: object
                           properties:
                             store:
-                              type: array
-                              items: {}
-                            items: {}
+                              type: object
+                              additionalProperties: false
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  type: string
+                                slug:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                              - slug
                             subtotal:
                               type: integer
                             shipping_cost:
@@ -591,7 +539,6 @@ paths:
                               type: integer
                           required:
                           - store
-                          - items
                           - subtotal
                           - shipping_cost
                           - total
@@ -648,9 +595,19 @@ paths:
                           type: object
                           properties:
                             store:
-                              type: array
-                              items: {}
-                            items: {}
+                              type: object
+                              additionalProperties: false
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  type: string
+                                slug:
+                                  type: string
+                              required:
+                              - id
+                              - name
+                              - slug
                             subtotal:
                               type: integer
                             shipping_cost:
@@ -659,7 +616,6 @@ paths:
                               type: integer
                           required:
                           - store
-                          - items
                           - subtotal
                           - shipping_cost
                           - total
@@ -825,6 +781,8 @@ paths:
           description: No content
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
+        '409':
+          $ref: '#/components/responses/ConflictException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
         '403':
@@ -1188,7 +1146,35 @@ paths:
                 required:
                 - data
         '422':
-          $ref: '#/components/responses/ValidationException'
+          description: Validation or business status transition error
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                    errors:
+                      type: object
+                      additionalProperties:
+                        type: array
+                        items:
+                          type: string
+                  required:
+                  - message
+                  - errors
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    message:
+                      type: string
+                    code:
+                      type: string
+                      example: INVALID_STATUS_TRANSITION
+                  required:
+                  - message
+                  - code
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
@@ -1405,6 +1391,9 @@ paths:
         required: true
         content:
           multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StoreMyProductRequest'
+          application/json:
             schema:
               $ref: '#/components/schemas/StoreMyProductRequest'
       responses:
@@ -1715,6 +1704,8 @@ paths:
                 - data
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
+        '409':
+          $ref: '#/components/responses/ConflictException'
         '401':
           $ref: '#/components/responses/AuthenticationException'
         '422':
@@ -1753,8 +1744,38 @@ paths:
                 - data
         '401':
           $ref: '#/components/responses/AuthenticationException'
+        '409':
+          $ref: '#/components/responses/ConflictException'
         '422':
-          $ref: '#/components/responses/ValidationException'
+          description: Validation or empty cart error
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  properties:
+                    message:
+                      type: string
+                    errors:
+                      type: object
+                      additionalProperties:
+                        type: array
+                        items:
+                          type: string
+                  required:
+                  - message
+                  - errors
+                - type: object
+                  additionalProperties: false
+                  properties:
+                    message:
+                      type: string
+                    code:
+                      type: string
+                      example: CART_EMPTY
+                  required:
+                  - message
+                  - code
         '403':
           $ref: '#/components/responses/AuthorizationException'
         '429':
@@ -1952,19 +1973,7 @@ paths:
                 required:
                 - data
         '403':
-          description: An error
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: Error overview.
-                    examples:
-                    - ''
-                required:
-                - message
+          $ref: '#/components/responses/AuthorizationException'
         '404':
           $ref: '#/components/responses/ModelNotFoundException'
         '401':
@@ -3291,6 +3300,7 @@ components:
   schemas:
     AddressResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3314,6 +3324,7 @@ components:
       title: AddressResource
     CartItemResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3323,6 +3334,7 @@ components:
           type: integer
         product:
           type: object
+          additionalProperties: false
           properties:
             id:
               type: integer
@@ -3331,11 +3343,14 @@ components:
             price:
               type: integer
             image_url:
-              type: 'null'
+              type:
+              - string
+              - 'null'
             stock_quantity:
               type: integer
             store:
               type: object
+              additionalProperties: false
               properties:
                 id:
                   type: integer
@@ -3364,6 +3379,7 @@ components:
       title: CartItemResource
     CategoryResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3409,6 +3425,7 @@ components:
       title: LoginRequest
     OrderItemResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3432,6 +3449,7 @@ components:
       title: OrderItemResource
     OrderResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3462,8 +3480,22 @@ components:
         total:
           type: integer
         shipping_address:
-          type: array
-          items: {}
+          type: object
+          additionalProperties: false
+          properties:
+            recipient:
+              type: string
+            phone:
+              type: string
+            address:
+              type: string
+            city:
+              type: string
+          required:
+          - recipient
+          - phone
+          - address
+          - city
         expires_at:
           type:
           - string
@@ -3472,6 +3504,7 @@ components:
           type: boolean
         store:
           type: object
+          additionalProperties: false
           properties:
             id:
               type: integer
@@ -3485,6 +3518,7 @@ components:
           - slug
         buyer:
           type: object
+          additionalProperties: false
           properties:
             id:
               type: integer
@@ -3501,6 +3535,7 @@ components:
           type:
           - object
           - 'null'
+          additionalProperties: false
           properties:
             status:
               type: string
@@ -3546,6 +3581,7 @@ components:
       title: OrderStatus
     ProductResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3558,19 +3594,27 @@ components:
         price:
           type: integer
         image_url:
-          type: 'null'
+          type:
+          - string
+          - 'null'
         category:
           type: object
+          additionalProperties: false
           properties:
             id:
-              type: integer
+              type:
+              - integer
+              - 'null'
             name:
-              type: string
+              type:
+              - string
+              - 'null'
           required:
           - id
           - name
         store:
           type: object
+          additionalProperties: false
           properties:
             id:
               type: integer
@@ -3581,7 +3625,9 @@ components:
             city:
               type: string
             logo_url:
-              type: 'null'
+              type:
+              - string
+              - 'null'
           required:
           - id
           - name
@@ -3590,6 +3636,7 @@ components:
           - logo_url
         stock:
           type: object
+          additionalProperties: false
           properties:
             id:
               type:
@@ -3666,6 +3713,7 @@ components:
       title: SimulatePaymentRequest
     StockResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3679,13 +3727,16 @@ components:
           type: boolean
         product:
           type: object
+          additionalProperties: false
           properties:
             id:
               type: integer
             name:
               type: string
             category:
-              type: string
+              type:
+              - string
+              - 'null'
           required:
           - id
           - name
@@ -3702,84 +3753,6 @@ components:
       - is_low_stock
       - updated_at
       title: StockResource
-    Store:
-      type: object
-      properties:
-        id:
-          type: integer
-        owner_id:
-          type: integer
-        category_id:
-          type:
-          - integer
-          - 'null'
-        name:
-          type: string
-        slug:
-          type: string
-        description:
-          type:
-          - string
-          - 'null'
-        logo_path:
-          type:
-          - string
-          - 'null'
-        city:
-          type: string
-        address:
-          type: string
-        phone:
-          type: string
-        status:
-          $ref: '#/components/schemas/StoreStatus'
-        rejection_reason:
-          type:
-          - string
-          - 'null'
-        submitted_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        reviewed_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        reviewed_by:
-          type:
-          - integer
-          - 'null'
-        created_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        updated_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-      required:
-      - id
-      - owner_id
-      - category_id
-      - name
-      - slug
-      - description
-      - logo_path
-      - city
-      - address
-      - phone
-      - status
-      - rejection_reason
-      - submitted_at
-      - reviewed_at
-      - reviewed_by
-      - created_at
-      - updated_at
-      title: Store
     StoreAddressRequest:
       type: object
       properties:
@@ -3859,6 +3832,7 @@ components:
       title: StoreMyProductRequest
     StoreResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -3871,7 +3845,9 @@ components:
           - string
           - 'null'
         logo_url:
-          type: 'null'
+          type:
+          - string
+          - 'null'
         city:
           type: string
         address:
@@ -3879,12 +3855,7 @@ components:
         phone:
           type: string
         status:
-          type: string
-          enum:
-          - pending
-          - approved
-          - rejected
-          - suspended
+          $ref: '#/components/schemas/StoreStatus'
         status_label:
           type: string
           enum:
@@ -3898,6 +3869,7 @@ components:
           - 'null'
         category:
           type: object
+          additionalProperties: false
           properties:
             id:
               type:
@@ -3914,6 +3886,7 @@ components:
           type: integer
         owner:
           type: object
+          additionalProperties: false
           properties:
             id:
               type: integer
@@ -4120,6 +4093,7 @@ components:
       title: UpdateStoreRequest
     UserResource:
       type: object
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -4157,6 +4131,7 @@ components:
       title: UserResource
     ShippingEstimateResource:
       type: object
+      additionalProperties: false
       properties:
         city:
           type:
@@ -4215,6 +4190,7 @@ components:
         application/json:
           schema:
             type: object
+            additionalProperties: false
             properties:
               message:
                 type: string
@@ -4231,6 +4207,7 @@ components:
         application/json:
           schema:
             type: object
+            additionalProperties: false
             properties:
               message:
                 type: string
@@ -4247,6 +4224,7 @@ components:
         application/json:
           schema:
             type: object
+            additionalProperties: false
             properties:
               message:
                 type: string
@@ -4254,6 +4232,23 @@ components:
               code:
                 type: string
                 example: FORBIDDEN
+            required:
+            - message
+            - code
+    ConflictException:
+      description: Business state or concurrency conflict
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              message:
+                type: string
+                description: Error overview.
+              code:
+                type: string
+                example: INSUFFICIENT_STOCK
             required:
             - message
             - code
@@ -4268,6 +4263,7 @@ components:
         application/json:
           schema:
             type: object
+            additionalProperties: false
             properties:
               message:
                 type: string
