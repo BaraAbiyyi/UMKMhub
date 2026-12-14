@@ -25,13 +25,15 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $demoPasswordHash = Hash::make((string) (config('umkmhub.demo_password') ?: 'password123'));
+
         // ─────────────────────────────────────────────
         // 1. SUPERADMIN
         // ─────────────────────────────────────────────
         $superadmin = (new User([
             'name' => 'Super Admin UMKMHub',
             'email' => 'superadmin@umkmhub.id',
-            'password' => Hash::make('password123'),
+            'password' => $demoPasswordHash,
         ]))->forceFill(['role' => UserRole::Superadmin]);
         $superadmin->save();
 
@@ -62,7 +64,7 @@ class DatabaseSeeder extends Seeder
         $sari = (new User([
             'name' => 'Sari Rahayu',
             'email' => 'sari@umkmhub.id',
-            'password' => Hash::make('password123'),
+            'password' => $demoPasswordHash,
         ]))->forceFill(['role' => UserRole::UmkmAdmin]);
         $sari->save();
 
@@ -85,7 +87,7 @@ class DatabaseSeeder extends Seeder
         $budi = (new User([
             'name' => 'Budi Santoso',
             'email' => 'budi@umkmhub.id',
-            'password' => Hash::make('password123'),
+            'password' => $demoPasswordHash,
         ]))->forceFill(['role' => UserRole::UmkmAdmin]);
         $budi->save();
 
@@ -108,7 +110,7 @@ class DatabaseSeeder extends Seeder
         $rina = (new User([
             'name' => 'Rina Handayani',
             'email' => 'rina@umkmhub.id',
-            'password' => Hash::make('password123'),
+            'password' => $demoPasswordHash,
         ]))->forceFill(['role' => UserRole::UmkmAdmin]);
         $rina->save();
 
@@ -220,7 +222,7 @@ class DatabaseSeeder extends Seeder
         $dimas = (new User([
             'name' => 'Dimas Pratama',
             'email' => 'dimas@gmail.com',
-            'password' => Hash::make('password123'),
+            'password' => $demoPasswordHash,
         ]))->forceFill(['role' => UserRole::Customer]);
         $dimas->save();
 

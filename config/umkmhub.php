@@ -18,4 +18,7 @@ return [
 
     /** Batas jumlah toko per akun Admin UMKM (PRD bagian 4). */
     'max_stores_per_owner' => (int) env('UMKMHUB_MAX_STORES_PER_OWNER', 2),
+
+    /** Password default akun demo seeder (dapat dioverride lewat DEMO_PASSWORD di .env / CI Secrets). */
+    'demo_password' => env('DEMO_PASSWORD') ?: 'password123',
 ];
