@@ -4,6 +4,21 @@ Semua perubahan penting pada proyek **UMKMHub** dicatat dalam berkas ini.
 
 ---
 
+## [Unreleased — Modul 10 / Minggu 11] — 2026-12-14 (Pembuka Milestone M5 — Modular Architecture)
+
+### Arsitektur Modular Monolith & Fitness Function
+- Merefaktor 5 modul domain ke `app/Modules/` dengan Service Provider masing-masing di `bootstrap/providers.php` tanpa mengubah satu pun URL endpoint `/api/v1/*`, middleware, maupun kontrak OpenAPI `1.5.0`:
+  - **`Calendar`** (`app/Modules/Calendar`): kontrak `HolidayCalendar`, DTO readonly `HolidayDateStatus`, adapter `HolidayClient`.
+  - **`Shipping`** (`app/Modules/Shipping`): kontrak `ShippingEstimator`, DTO readonly `ShippingEstimate`, bergantung pada kontrak `HolidayCalendar` (bukan kelas konkret), rute `/api/v1/shipping/estimate`.
+  - **`Catalog`** (`app/Modules/Catalog`): kontrak `ProductCatalog`, port DIP `ProductUsageChecker`, DTO readonly `ProductSummary`, model (`Category`, `Product`, `Stock`), policy (`ProductPolicy`), 5 file migrasi, dan rute katalog/stok.
+  - **`Order`** (`app/Modules/Order`): model (`Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`), policy (`OrderPolicy`, `CartItemPolicy`), 5 file migrasi, `OrderService` & `CartService` mengonsumsi `ProductCatalog` (tanpa mengimpor Model `Product`/`Stock`), serta event domain primitif `OrderStatusChanged` (`ShouldDispatchAfterCommit`).
+  - **`Notification`** (`app/Modules/Notification`): listener `RecordOrderStatusNotification` terdaftar eksplisit melalui `Event::listen` di `NotificationServiceProvider` sebagai fondasi queue asinkron Minggu 12.
+- Menambahkan *fitness function* `tests/Unit/ModuleBoundaryTest.php` (menegakkan batas API publik `Contracts`/`Data`/`Events`, grouped use, FQCN inline, aturan arah asiklik, dan larangan Model Eloquent pada event) serta `tests/Feature/ModularArchitectureTest.php`.
+- Menambahkan job `architecture-test` ke `.github/workflows/api-tests.yml` agar pelanggaran batas modul gagal otomatis di CI.
+- Mendokumentasikan arsitektur sistem secara lengkap pada `docs/architecture/` (diagram C4 Level 1–3 + rancangan alternatif microservices dalam `.mmd` & `.png`, daftar 6 komponen tambahan, 8 fallacies, dan rencana *Strangler Fig*), `docs/adr/001-modular-monolith.md` (Matriks Keputusan & evaluasi 9 atribut kualitas), serta Bagian Arsitektur di `README.md`.
+
+---
+
 ## [1.5.0] — 2026-12-14 (Milestone M4 — Secure & Tested API)
 
 ### Keamanan API (Modul 08 / Minggu 9)

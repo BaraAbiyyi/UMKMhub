@@ -8,7 +8,7 @@
 
 ## 1. Konteks
 
-UMKMHub adalah platform marketplace UMKM multi-toko (Web Blade SSR + REST API v1 dengan 48 endpoint, 11 tabel domain, autentikasi Sanctum RBAC + abilities, anti-BOLA, OCC stok, dan integrasi API eksternal hari libur Nager.Date). Sampai akhir Minggu 10 (Milestone M4, versi OpenAPI `1.5.0`), aplikasi telah memiliki 88 feature/unit test PHPUnit, koleksi Postman/Newman + validasi kontrak Prism proxy, serta CI GitHub Actions (`.github/workflows/api-tests.yml`), namun struktur kode masih berbentuk monolith berlapis tanpa batas internal antar-domain:
+UMKMHub adalah platform marketplace UMKM multi-toko (Web Blade SSR + REST API v1 dengan 49 endpoint, 11 tabel domain, autentikasi Sanctum RBAC + abilities, anti-BOLA, OCC stok, dan integrasi API eksternal hari libur Nager.Date). Sampai akhir Minggu 10 (Milestone M4, versi OpenAPI `1.5.0`), aplikasi telah memiliki 88 feature/unit test PHPUnit, koleksi Postman/Newman + validasi kontrak Prism proxy, serta CI GitHub Actions (`.github/workflows/api-tests.yml`), namun struktur kode masih berbentuk monolith berlapis tanpa batas internal antar-domain:
 
 - `OrderService` dan `CartService` mengakses langsung Model Eloquent `Product` dan `Stock`, serta `Product` memiliki relasi balik langsung ke `OrderItem` (ketergantungan dua arah).
 - `ShippingEstimateService` bergantung pada kelas konkret `App\Services\External\HolidayClient`, bukan kontrak publik.
@@ -76,7 +76,7 @@ Kebutuhan isolasi kegagalan notifikasi perubahan status pesanan diselesaikan mel
 ### Positif (`+`)
 - **Satu unit deployment & satu pipeline CI** tetap sederhana, cepat, dan murah dioperasikan oleh satu tim kecil.
 - **Transaksi ACID lokal tetap terjaga** untuk alur checkout atomik multi-toko + pemotongan stok `lockForUpdate()` melalui kontrak `ProductCatalog::reserveStock()` tanpa memerlukan kompensasi Saga lintas jaringan.
-- **Latensi antarmodul tetap *in-process***, dan seluruh 48 endpoint API v1 tetap mempertahankan URL, status code, serta kontrak OpenAPI `1.5.0` tanpa perubahan dari sudut pandang klien.
+- **Latensi antarmodul tetap *in-process***, dan seluruh 49 endpoint API v1 tetap mempertahankan URL, status code, serta kontrak OpenAPI `1.5.0` tanpa perubahan dari sudut pandang klien.
 - **Ketergantungan antarmodul satu arah & asiklik** (`Shipping → Calendar`, `Notification → Order → Catalog`), dengan modul `Notification` sudah siap dipindah ke queue (Minggu 12) atau diekstrak paling awal via *Strangler Fig* karena tidak ada satu pun modul lain yang bergantung padanya.
 - **Batas modul ditegakkan otomatis di CI** melalui job `architecture-test` (`ModuleBoundaryTest`), bukan sekadar konvensi di README.
 
