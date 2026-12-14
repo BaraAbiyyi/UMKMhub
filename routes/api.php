@@ -15,7 +15,6 @@ use App\Http\Controllers\Api\V1\MyStoreStockController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\PublicStoreController;
-use App\Http\Controllers\Api\V1\ShippingEstimateController;
 use App\Http\Controllers\Api\V1\StoreApplicationController;
 use Illuminate\Support\Facades\Route;
 
@@ -92,10 +91,9 @@ Route::prefix('v1')->name('v1.')->middleware('throttle:api')->group(function () 
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
     });
 
-    // 5. KATALOG PRODUK PUBLIK & ESTIMASI PENGIRIMAN
+    // 5. KATALOG PRODUK PUBLIK (estimasi pengiriman terdaftar di modul Shipping)
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
-    Route::get('/shipping/estimate', ShippingEstimateController::class)->name('shipping.estimate');
 
     // 6. KERANJANG, ALAMAT, PESANAN, PEMBAYARAN SIMULASI (User)
     Route::middleware(['auth:sanctum', 'role:customer'])->group(function () {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Shipping;
+namespace App\Modules\Shipping\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 

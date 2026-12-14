@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Shipping\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Shipping\EstimateShippingRequest;
-use App\Services\ShippingEstimateService;
+use App\Modules\Shipping\Contracts\ShippingEstimator;
+use App\Modules\Shipping\Http\Requests\EstimateShippingRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
 
@@ -13,7 +13,7 @@ class ShippingEstimateController extends Controller
     /**
      * Menghitung estimasi ongkos kirim dan tanggal pengiriman dengan kalender hari libur nasional.
      */
-    public function __invoke(EstimateShippingRequest $request, ShippingEstimateService $service): JsonResponse
+    public function __invoke(EstimateShippingRequest $request, ShippingEstimator $service): JsonResponse
     {
         $validated = $request->validated();
         $orderDate = isset($validated['order_date'])
@@ -22,6 +22,6 @@ class ShippingEstimateController extends Controller
 
         $estimate = $service->estimate($validated['city'] ?? null, $orderDate);
 
-        return response()->json(['data' => $estimate]);
+        return response()->json(['data' => $estimate->toArray()]);
     }
 }
