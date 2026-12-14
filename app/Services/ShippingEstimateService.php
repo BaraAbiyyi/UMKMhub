@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Services\External\HolidayClient;
+use App\Modules\Calendar\Contracts\HolidayCalendar;
 use Illuminate\Support\Carbon;
 
 class ShippingEstimateService
@@ -11,7 +11,7 @@ class ShippingEstimateService
 
     private const ESTIMATED_TRANSIT_DAYS = 2;
 
-    public function __construct(private HolidayClient $holidays) {}
+    public function __construct(private HolidayCalendar $holidays) {}
 
     /**
      * Menghitung estimasi biaya dan tanggal pengiriman dengan mempertimbangkan hari libur nasional.

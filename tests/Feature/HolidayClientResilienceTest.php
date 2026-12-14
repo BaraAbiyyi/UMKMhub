@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\External\HolidayClient;
+use App\Modules\Calendar\Services\HolidayClient;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;

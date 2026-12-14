@@ -11,7 +11,7 @@ use App\Models\Product;
 use App\Models\Stock;
 use App\Models\Store;
 use App\Models\User;
-use App\Services\External\HolidayClient;
+use App\Modules\Calendar\Contracts\HolidayCalendar;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -27,7 +27,7 @@ class ShippingAndOrderMockTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-25 09:00:00'));
 
-        $this->mock(HolidayClient::class, function (MockInterface $mock): void {
+        $this->mock(HolidayCalendar::class, function (MockInterface $mock): void {
             $mock->shouldReceive('isHoliday')
                 ->twice()
                 ->andReturnUsing(fn (Carbon $date): bool => $date->toDateString() === '2026-12-25');
@@ -46,7 +46,7 @@ class ShippingAndOrderMockTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-12-01 08:00:00'));
 
-        $this->mock(HolidayClient::class, function (MockInterface $mock): void {
+        $this->mock(HolidayCalendar::class, function (MockInterface $mock): void {
             $mock->shouldReceive('isHoliday')
                 ->times(14)
                 ->andReturn(true);

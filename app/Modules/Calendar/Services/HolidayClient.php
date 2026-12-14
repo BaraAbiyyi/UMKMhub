@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Services\External;
+namespace App\Modules\Calendar\Services;
 
+use App\Modules\Calendar\Contracts\HolidayCalendar;
+use App\Modules\Calendar\Data\HolidayDateStatus;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
@@ -10,10 +12,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Adapter API hari libur publik (Nager.Date).
- * Bagian lain aplikasi hanya mengenal method isHoliday() dan holidays().
+ * Adapter API hari libur publik (Nager.Date) untuk modul Calendar.
  */
-class HolidayClient
+class HolidayClient implements HolidayCalendar
 {
     /**
      * Memeriksa apakah tanggal tertentu merupakan hari libur nasional.
@@ -23,6 +24,20 @@ class HolidayClient
         $dates = $this->holidays($date->year);
 
         return in_array($date->toDateString(), $dates, true);
+    }
+
+    /**
+     * Mengembalikan DTO status hari libur untuk tanggal tertentu.
+     */
+    public function checkDate(Carbon $date): HolidayDateStatus
+    {
+        $country = (string) config('services.holiday.country', 'ID');
+
+        return new HolidayDateStatus(
+            date: $date->toDateString(),
+            isHoliday: $this->isHoliday($date),
+            country: $country,
+        );
     }
 
     /**
