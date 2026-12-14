@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Category\StoreCategoryRequest;
-use App\Http\Requests\Category\UpdateCategoryRequest;
-use App\Http\Resources\CategoryResource;
-use App\Models\Category;
-use App\Services\CategoryService;
+use App\Modules\Catalog\Http\Requests\StoreCategoryRequest;
+use App\Modules\Catalog\Http\Requests\UpdateCategoryRequest;
+use App\Modules\Catalog\Http\Resources\CategoryResource;
+use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Services\CategoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;

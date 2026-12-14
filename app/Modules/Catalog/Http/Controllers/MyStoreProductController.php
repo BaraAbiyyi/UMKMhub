@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Product\IndexProductRequest;
-use App\Http\Requests\Product\StoreMyProductRequest;
-use App\Http\Requests\Product\UpdateMyProductRequest;
-use App\Http\Resources\ProductResource;
-use App\Models\Product;
 use App\Models\Store;
-use App\Services\ProductService;
+use App\Modules\Catalog\Http\Requests\IndexProductRequest;
+use App\Modules\Catalog\Http\Requests\StoreMyProductRequest;
+use App\Modules\Catalog\Http\Requests\UpdateMyProductRequest;
+use App\Modules\Catalog\Http\Resources\ProductResource;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Services\ProductService;
 use App\Services\StoreService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;

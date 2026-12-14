@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Product\IndexProductRequest;
-use App\Http\Resources\ProductResource;
-use App\Models\Product;
-use App\Services\ProductService;
+use App\Modules\Catalog\Http\Requests\IndexProductRequest;
+use App\Modules\Catalog\Http\Resources\ProductResource;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Services\ProductService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class ProductController extends Controller

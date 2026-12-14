@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Services;
+namespace App\Modules\Catalog\Services;
 
 use App\Exceptions\StockConflictException;
-use App\Models\Product;
-use App\Models\Stock;
 use App\Models\Store;
+use App\Modules\Catalog\Contracts\ProductUsageChecker;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\Stock;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ProductService
 {
+    public function __construct(private ProductUsageChecker $productUsageChecker) {}
+
     /**
      * Katalog publik lintas toko: hanya produk aktif dari toko approved.
      */
@@ -92,7 +95,7 @@ class ProductService
 
     public function delete(Product $product): void
     {
-        if ($product->orderItems()->exists()) {
+        if ($this->productUsageChecker->hasOrderReferences($product->id)) {
             throw new StockConflictException(
                 'Produk tidak dapat dihapus karena masih tercatat pada item pesanan.',
                 'PRODUCT_HAS_RELATIONS',

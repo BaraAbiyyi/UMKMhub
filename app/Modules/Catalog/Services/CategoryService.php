@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Services;
+namespace App\Modules\Catalog\Services;
 
 use App\Exceptions\StockConflictException;
-use App\Models\Category;
+use App\Modules\Catalog\Models\Category;
 use Illuminate\Database\Eloquent\Collection;
 
 class CategoryService

@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Policies;
+namespace App\Modules\Catalog\Policies;
 
-use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Catalog\Models\Product;
 
 class ProductPolicy
 {

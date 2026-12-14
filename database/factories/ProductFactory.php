@@ -2,9 +2,9 @@
 
 namespace Database\Factories;
 
-use App\Models\Category;
-use App\Models\Product;
 use App\Models\Store;
+use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Models\Product;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class ProductFactory extends Factory
 {
+    protected $model = Product::class;
+
     /**
      * @return array<string, mixed>
      */

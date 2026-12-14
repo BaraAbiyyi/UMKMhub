@@ -6,20 +6,20 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Exceptions\CartEmptyException;
 use App\Exceptions\InvalidStatusTransitionException;
-use App\Exceptions\StockConflictException;
 use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\Product;
-use App\Models\Stock;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Catalog\Contracts\ProductCatalog;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class OrderService
 {
+    public function __construct(private ProductCatalog $catalog) {}
+
     /**
      * Checkout atomik: satu pesanan per toko, stok dipotong dengan row-level lock.
      *
@@ -42,8 +42,18 @@ class OrderService
                 'city' => $address->city,
             ];
 
-            // Kelompokkan item keranjang per toko.
-            $itemsByStore = $cart->items->groupBy(fn ($item) => $item->product->store_id);
+            // Kelompokkan item keranjang per toko menggunakan kontrak ProductCatalog (bukan Model Product).
+            $summaries = $this->catalog->findMany(
+                $cart->items->pluck('product_id')->map(fn (mixed $id): int => (int) $id)->all()
+            );
+            $itemsByStore = $cart->items->groupBy(function ($item) use ($summaries): int {
+                $summary = $summaries[(int) $item->product_id] ?? null;
+                if ($summary === null) {
+                    throw new NotFoundHttpException('Resource tidak ditemukan.');
+                }
+
+                return $summary->storeId;
+            });
             $orders = new Collection;
 
             foreach ($itemsByStore as $storeId => $items) {
@@ -51,29 +61,15 @@ class OrderService
                 $preparedItems = [];
 
                 foreach ($items as $cartItem) {
-                    $product = Product::findOrFail($cartItem->product_id);
-                    $stock = Stock::query()
-                        ->where('product_id', $product->id)
-                        ->lockForUpdate()
-                        ->first();
+                    $productSummary = $this->catalog->reserveStock((int) $cartItem->product_id, (int) $cartItem->quantity);
 
-                    if (! $stock || $stock->quantity < $cartItem->quantity) {
-                        throw new StockConflictException(
-                            "Stok tidak mencukupi untuk produk: {$product->name}",
-                            'INSUFFICIENT_STOCK',
-                        );
-                    }
-
-                    $stock->decrement('quantity', $cartItem->quantity);
-                    $stock->increment('version');
-
-                    $lineTotal = (int) $product->price * $cartItem->quantity;
+                    $lineTotal = $productSummary->price * (int) $cartItem->quantity;
                     $subtotal += $lineTotal;
                     $preparedItems[] = [
-                        'product_id' => $product->id,
-                        'product_name' => $product->name,
-                        'unit_price' => (int) $product->price,
-                        'quantity' => $cartItem->quantity,
+                        'product_id' => $productSummary->id,
+                        'product_name' => $productSummary->name,
+                        'unit_price' => $productSummary->price,
+                        'quantity' => (int) $cartItem->quantity,
                     ];
                 }
 
@@ -214,11 +210,7 @@ class OrderService
     private function restoreStock(Order $order): void
     {
         foreach ($order->items as $item) {
-            $stock = Stock::query()->where('product_id', $item->product_id)->lockForUpdate()->first();
-            if ($stock) {
-                $stock->increment('quantity', $item->quantity);
-                $stock->increment('version');
-            }
+            $this->catalog->restoreStock((int) $item->product_id, (int) $item->quantity);
         }
     }
 }

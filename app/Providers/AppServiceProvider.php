@@ -5,13 +5,13 @@ namespace App\Providers;
 use App\Models\Address;
 use App\Models\CartItem;
 use App\Models\Order;
-use App\Models\Product;
+use App\Models\OrderItem;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Catalog\Contracts\ProductUsageChecker;
 use App\Policies\AddressPolicy;
 use App\Policies\CartItemPolicy;
 use App\Policies\OrderPolicy;
-use App\Policies\ProductPolicy;
 use App\Policies\StorePolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,7 +27,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(ProductUsageChecker::class, fn (): ProductUsageChecker => new class implements ProductUsageChecker
+        {
+            public function hasOrderReferences(int $productId): bool
+            {
+                return OrderItem::query()->where('product_id', $productId)->exists();
+            }
+        });
     }
 
     /**
@@ -37,7 +43,6 @@ class AppServiceProvider extends ServiceProvider
     {
         // ---- Kebijakan Otorisasi Objek (Policy) ----
         Gate::policy(Store::class, StorePolicy::class);
-        Gate::policy(Product::class, ProductPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(Address::class, AddressPolicy::class);
         Gate::policy(CartItem::class, CartItemPolicy::class);

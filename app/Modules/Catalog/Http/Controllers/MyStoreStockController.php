@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1;
+namespace App\Modules\Catalog\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Stock\IndexStockRequest;
-use App\Http\Requests\Stock\UpdateStockRequest;
-use App\Http\Resources\StockResource;
-use App\Models\Stock;
 use App\Models\Store;
-use App\Services\StockService;
+use App\Modules\Catalog\Http\Requests\IndexStockRequest;
+use App\Modules\Catalog\Http\Requests\UpdateStockRequest;
+use App\Modules\Catalog\Http\Resources\StockResource;
+use App\Modules\Catalog\Models\Stock;
+use App\Modules\Catalog\Services\StockService;
 use App\Services\StoreService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 

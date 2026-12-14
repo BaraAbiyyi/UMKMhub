@@ -7,13 +7,9 @@ use App\Http\Controllers\Api\V1\Admin\StoreController as AdminStoreController;
 use App\Http\Controllers\Api\V1\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CartController;
-use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\MyStoreController;
 use App\Http\Controllers\Api\V1\MyStoreOrderController;
-use App\Http\Controllers\Api\V1\MyStoreProductController;
-use App\Http\Controllers\Api\V1\MyStoreStockController;
 use App\Http\Controllers\Api\V1\OrderController;
-use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\PublicStoreController;
 use App\Http\Controllers\Api\V1\StoreApplicationController;
 use Illuminate\Support\Facades\Route;
@@ -49,24 +45,11 @@ Route::prefix('v1')->name('v1.')->middleware('throttle:api')->group(function () 
             Route::get('/my-stores', [MyStoreController::class, 'index'])->name('my-stores.index');
             Route::get('/my-stores/{store}', [MyStoreController::class, 'show'])->name('my-stores.show');
             Route::get('/my-stores/{store}/stats', [MyStoreController::class, 'stats'])->name('my-stores.stats');
-            Route::get('/my-stores/{store}/products', [MyStoreProductController::class, 'index'])->name('my-stores.products.index');
-            Route::get('/my-stores/{store}/stocks', [MyStoreStockController::class, 'index'])->name('my-stores.stocks.index');
         });
 
         Route::put('/my-stores/{store}', [MyStoreController::class, 'update'])
             ->middleware('abilities:stores:write')
             ->name('my-stores.update');
-
-        // Produk & stok toko sendiri
-        Route::middleware('abilities:products:write')->group(function () {
-            Route::post('/my-stores/{store}/products', [MyStoreProductController::class, 'store'])->name('my-stores.products.store');
-            Route::put('/my-stores/{store}/products/{product}', [MyStoreProductController::class, 'update'])->name('my-stores.products.update');
-            Route::delete('/my-stores/{store}/products/{product}', [MyStoreProductController::class, 'destroy'])->name('my-stores.products.destroy');
-        });
-
-        Route::patch('/my-stores/{store}/stocks/{stock}', [MyStoreStockController::class, 'update'])
-            ->middleware('abilities:stocks:write')
-            ->name('my-stores.stocks.update');
 
         // Pesanan masuk toko
         Route::get('/my-stores/{store}/orders', [MyStoreOrderController::class, 'index'])
@@ -82,18 +65,9 @@ Route::prefix('v1')->name('v1.')->middleware('throttle:api')->group(function () 
     Route::get('/stores/{store:slug}', [PublicStoreController::class, 'show'])->name('stores.show');
     Route::get('/stores/{store:slug}/products', [PublicStoreController::class, 'products'])->name('stores.products');
 
-    // 4. KATEGORI
-    Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
-    Route::get('/categories/{category}', [CategoryController::class, 'show'])->name('categories.show');
-    Route::middleware(['auth:sanctum', 'role:superadmin', 'can:manage-categories', 'abilities:categories:write'])->group(function () {
-        Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
-        Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
-        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
-    });
-
-    // 5. KATALOG PRODUK PUBLIK (estimasi pengiriman terdaftar di modul Shipping)
-    Route::get('/products', [ProductController::class, 'index'])->name('products.index');
-    Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
+    // 4 & 5. KATEGORI, KATALOG PRODUK, STOK & ESTIMASI PENGIRIMAN
+    // Terdaftar di modul Catalog (app/Modules/Catalog/routes/api.php)
+    // dan modul Shipping (app/Modules/Shipping/routes/api.php).
 
     // 6. KERANJANG, ALAMAT, PESANAN, PEMBAYARAN SIMULASI (User)
     Route::middleware(['auth:sanctum', 'role:customer'])->group(function () {

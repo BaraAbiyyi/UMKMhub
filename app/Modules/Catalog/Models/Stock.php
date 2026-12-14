@@ -1,13 +1,15 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Catalog\Models;
 
+use Database\Factories\StockFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Stock extends Model
 {
+    /** @use HasFactory<StockFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -15,6 +17,11 @@ class Stock extends Model
         'quantity',
         'version',
     ];
+
+    protected static function newFactory(): StockFactory
+    {
+        return StockFactory::new();
+    }
 
     /**
      * @return array<string, string>

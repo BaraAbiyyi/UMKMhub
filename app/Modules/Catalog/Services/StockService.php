@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Services;
+namespace App\Modules\Catalog\Services;
 
 use App\Exceptions\StockConflictException;
-use App\Models\Stock;
 use App\Models\Store;
+use App\Modules\Catalog\Models\Stock;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Stock;
+namespace App\Modules\Catalog\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 

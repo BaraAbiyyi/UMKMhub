@@ -7,9 +7,9 @@ use App\Enums\StoreStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Catalog\Models\Product;
 use Illuminate\Http\JsonResponse;
 
 class StatController extends Controller

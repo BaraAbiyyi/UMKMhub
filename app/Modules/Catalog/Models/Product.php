@@ -1,17 +1,19 @@
 <?php
 
-namespace App\Models;
+namespace App\Modules\Catalog\Models;
 
+use App\Models\Store;
+use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
 {
+    /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -23,6 +25,11 @@ class Product extends Model
         'image_path',
         'is_active',
     ];
+
+    protected static function newFactory(): ProductFactory
+    {
+        return ProductFactory::new();
+    }
 
     /**
      * @return array<string, string>
@@ -48,11 +55,6 @@ class Product extends Model
     public function stock(): HasOne
     {
         return $this->hasOne(Stock::class);
-    }
-
-    public function orderItems(): HasMany
-    {
-        return $this->hasMany(OrderItem::class);
     }
 
     public function getImageUrlAttribute(): ?string
