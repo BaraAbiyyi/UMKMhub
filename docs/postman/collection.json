@@ -123,7 +123,7 @@
             "description": "Registrasi pengguna baru (Pembeli / Customer)",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sari Rahayu\",\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\"\n}",
+              "raw": "{\n  \"name\": \"Sari Rahayu\",\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -160,7 +160,7 @@
             "description": "Login untuk semua peran (Superadmin, Admin UMKM, Customer)",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"password123\",\n  \"device_name\": \"postman\"\n}",
+              "raw": "{\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"{{password}}\",\n  \"device_name\": \"postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -238,7 +238,7 @@
             "description": "Daftar sebagai UMKM baru. Membuat akun Admin UMKM sekaligus mengajukan toko.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Sari Rahayu\",\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"store_name\": \"Toko Sari\",\n  \"description\": \"Toko kerajinan tangan khas Malang\",\n  \"category_id\": 1,\n  \"city\": \"Malang\",\n  \"address\": \"Jl. Semanggi Timur 12\",\n  \"phone\": \"081234567890\"\n}",
+              "raw": "{\n  \"name\": \"Sari Rahayu\",\n  \"email\": \"sari@umkmhub.id\",\n  \"password\": \"{{password}}\",\n  \"password_confirmation\": \"{{password}}\",\n  \"store_name\": \"Toko Sari\",\n  \"description\": \"Toko kerajinan tangan khas Malang\",\n  \"category_id\": 1,\n  \"city\": \"Malang\",\n  \"address\": \"Jl. Semanggi Timur 12\",\n  \"phone\": \"081234567890\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -501,13 +501,13 @@ Keterangan: `P` = dibuktikan oleh Postman/Newman, `F` = dibuktikan oleh feature 
 
 | Metrik | Sumber Data | Hasil Aktual | Target Minimum |
 |---|---|---|---|
-| Jumlah test & assertion PHPUnit | `vendor/bin/phpunit` | **88 test, 704 assertion (100% lulus)** | ≥ 30 test, 100% lulus |
-| Jumlah request & assertion Newman | Ringkasan Newman CLI & JUnit XML (3 folder run) | **29 request executed (20 template), 107 assertion, 0 gagal** | ≥ 15 request, ≥ 25 assertion, 0 gagal |
+| Jumlah test & assertion PHPUnit | `php artisan test` | **88 test, 704 assertion (100% lulus)** | ≥ 30 test, 100% lulus |
+| Jumlah request & assertion Newman | Ringkasan Newman CLI & JUnit XML (3 folder run) | **29 request executed (20 template), 91 assertion, 0 gagal** *(uji latensi `< 1000 ms` hanya pada koneksi langsung ke server)* | ≥ 15 request, ≥ 25 assertion, 0 gagal |
 | Cakupan endpoint × status code | Matriks Cakupan di atas | **Seluruh status kontrak endpoint inti terisi (`P`/`F`)** | Semua status endpoint inti terisi |
 | Contract Lint & Prism Proxy | `@redocly/cli@2` & `@stoplight/prism-cli@5 --errors` | **0 error/warning lint; 0 `sl-violations` pada alur bisnis** | Lolos lint, 0 `sl-violations` |
-| Code coverage | `php artisan test --coverage --min=70` (CI PCOV) | **Ditegakkan `>= 70%` di CI** *(PHP 8.5.6 lokal tanpa PCOV/Xdebug)* | ≥ 70% |
+| Code coverage | `php artisan test --coverage --min=70` (CI PCOV) | **Ditegakkan `>= 70%` di CI** *(PHP 8.3.20 lokal tanpa PCOV/Xdebug)* | ≥ 70% |
 | Defect peer testing | Issue berlabel `peer-testing` | **Menunggu pelaksanaan peer testing antarkelompok** | Seluruh defect ditindaklanjuti |
-| Durasi suite | Eksekusi lokal terukur | **PHPUnit `4.18s`; Newman total `~11.7s`** (`9.1s` + `1.49s` + `1.15s`) | PHPUnit < 1 menit; Newman < 30 detik |
+| Durasi suite | Eksekusi lokal terukur | **PHPUnit `44.11s`; Newman total `~8.8s`** (`5.6s` + `1.74s` + `1.43s`) | PHPUnit < 1 menit; Newman < 30 detik |
 
 ### File Test yang Tersedia
 
