@@ -3,13 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Address;
-use App\Models\Cart;
-use App\Models\CartItem;
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\Stock;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\Stock;
+use App\Modules\Order\Models\Cart;
+use App\Modules\Order\Models\CartItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\Fluent\AssertableJson;

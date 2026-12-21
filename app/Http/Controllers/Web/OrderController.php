@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
-use App\Models\Order;
-use App\Services\OrderService;
+use App\Modules\Order\Models\Order;
+use App\Modules\Order\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;

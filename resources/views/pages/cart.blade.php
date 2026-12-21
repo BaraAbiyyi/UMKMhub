@@ -29,7 +29,7 @@
             <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
                 <div class="space-y-4">
                     @foreach ($groups as $group)
-                        @php $storeItems = $cart->items->filter(fn ($item) => $item->product->store_id === $group['store']['id']); @endphp
+                        @php $storeItems = $cart->items->filter(fn ($item) => $item->productSummary()?->storeId === $group['store']['id']); @endphp
                         <section class="card overflow-hidden">
                             <header class="flex items-center gap-2 border-b border-mist bg-white px-4 py-3">
                                 <x-icon name="store" class="h-4 w-4 text-brand" />
@@ -38,19 +38,22 @@
 
                             <ul class="divide-y divide-mist/70">
                                 @foreach ($storeItems as $item)
-                                    @php $itemStock = (int) ($item->product->stock->quantity ?? 0); @endphp
+                                    @php
+                                        $summary = $item->productSummary();
+                                        $itemStock = $summary?->stockQuantity ?? 0;
+                                    @endphp
                                     <li class="flex gap-3 p-4">
                                         <div class="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-mist/30">
-                                            @if ($item->product->image_url)
-                                                <img src="{{ $item->product->image_url }}" alt="{{ $item->product->name }}" class="h-full w-full object-cover">
+                                            @if ($summary?->imageUrl)
+                                                <img src="{{ $summary->imageUrl }}" alt="{{ $summary->name }}" class="h-full w-full object-cover">
                                             @else
-                                                <div class="flex h-full items-center justify-center text-lg font-bold text-brand/40">{{ mb_substr($item->product->name, 0, 1) }}</div>
+                                                <div class="flex h-full items-center justify-center text-lg font-bold text-brand/40">{{ mb_substr($summary?->name ?? '', 0, 1) }}</div>
                                             @endif
                                         </div>
 
                                         <div class="min-w-0 flex-1">
-                                            <a href="{{ route('products.show', $item->product) }}" class="line-clamp-2 text-sm font-semibold text-ink hover:text-brand">{{ $item->product->name }}</a>
-                                            <p class="mt-1 text-sm font-bold text-brand">{{ rupiah($item->product->price) }}</p>
+                                            <a href="{{ route('products.show', $item->product_id) }}" class="line-clamp-2 text-sm font-semibold text-ink hover:text-brand">{{ $summary?->name }}</a>
+                                            <p class="mt-1 text-sm font-bold text-brand">{{ rupiah($summary?->price ?? 0) }}</p>
                                             @if ($item->quantity > $itemStock)
                                                 <p class="mt-1 text-xs font-semibold text-brand">Stok tersisa {{ $itemStock }}. Kurangi jumlah sebelum checkout.</p>
                                             @endif
@@ -59,7 +62,7 @@
                                                 <form method="POST" action="{{ route('cart.update', $item) }}" class="flex items-center gap-2">
                                                     @csrf
                                                     @method('PATCH')
-                                                    <label for="qty-{{ $item->id }}" class="sr-only">Jumlah {{ $item->product->name }}</label>
+                                                    <label for="qty-{{ $item->id }}" class="sr-only">Jumlah {{ $summary?->name }}</label>
                                                     <input id="qty-{{ $item->id }}" name="quantity" type="number" min="1" max="1000" value="{{ $item->quantity }}"
                                                            class="field h-9 w-20 px-2 py-1 text-sm">
                                                     <button type="submit" class="text-sm font-semibold text-brand hover:underline">Perbarui</button>
@@ -75,7 +78,7 @@
                                             </div>
                                         </div>
 
-                                        <p class="ml-auto shrink-0 text-sm font-bold text-ink">{{ rupiah($item->product->price * $item->quantity) }}</p>
+                                        <p class="ml-auto shrink-0 text-sm font-bold text-ink">{{ rupiah(($summary?->price ?? 0) * $item->quantity) }}</p>
                                     </li>
                                 @endforeach
                             </ul>

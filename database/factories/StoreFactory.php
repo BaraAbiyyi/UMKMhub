@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\StoreStatus;
-use App\Models\Category;
 use App\Models\Store;
 use App\Models\User;
+use App\Modules\Catalog\Models\Category;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 

@@ -1,0 +1,63 @@
+---
+title: "C4 Level 3 — Component Diagram: Modul Internal UMKMHub (2026-12-14)"
+---
+flowchart LR
+    subgraph CONTAINER["UMKMHub Application [Container: Laravel 13 · PHP 8.5 — 1 Unit Deployment]"]
+        direction TB
+
+        subgraph CORE["Modul Sudah Direfaktor di app/Modules/* (Ditegakkan ModuleBoundaryTest)"]
+            direction LR
+            CATALOG["Catalog [Component: app/Modules/Catalog]<br/>Controller · Request · Resource · Policy · Service<br/>Tabel: categories, products, stocks<br/>API Publik: Contracts/ProductCatalog,<br/>Contracts/ProductUsageChecker, Data/ProductSummary"]
+
+            ORDER["Order [Component: app/Modules/Order]<br/>Cart/Order Controller · Policy · Service<br/>Tabel: carts, cart_items, orders, order_items, payments<br/>API Publik: Events/OrderStatusChanged (primitif)"]
+
+            NOTIF["Notification [Component: app/Modules/Notification]<br/>Listener: RecordOrderStatusNotification<br/>Daftar eksplisit via Event::listen di Provider<br/>API Publik: (tidak diekspos)"]
+
+            SHIPPING["Shipping [Component: app/Modules/Shipping]<br/>ShippingEstimateController · Service<br/>Endpoint: GET /api/v1/shipping/estimate<br/>API Publik: Contracts/ShippingEstimator, Data/ShippingEstimate"]
+
+            CALENDAR["Calendar [Component: app/Modules/Calendar]<br/>Adapter: HolidayClient (retry, timeout, cache, fail-open)<br/>Data: cache holidays:{country}:{year}<br/>API Publik: Contracts/HolidayCalendar, Data/HolidayDateStatus"]
+        end
+
+        subgraph LEGACY["Modul Terpetakan di app/* (Target Refaktor Bertahap Berikutnya)"]
+            direction LR
+            IDENTITY["Identity [Component: app/]<br/>AuthController · AddressController · Sanctum RBAC<br/>Tabel: users, personal_access_tokens, addresses"]
+            STORE["Store [Component: app/]<br/>MyStoreController · PublicStoreController · Admin/StoreController<br/>Tabel: stores · Moderasi pending/approved/rejected/suspended"]
+        end
+
+        RULE["Fitness Function [Component: tests/Unit/ModuleBoundaryTest.php]<br/>Menegakkan: hanya Contracts / Data / Events lintas modul,<br/>arah ketergantungan asiklik, dan payload event primitif (CI Gate)"]
+    end
+
+    EXT_HOLIDAY["Nager.Date Holiday API<br/>[External System: HTTPS/JSON]"]
+    EXT_LOG["Application Log / Mail<br/>[External Channel: Log / SMTP]"]
+
+    ORDER -- "Kontrak sinkron: ProductCatalog + ProductSummary<br/>& DIP ProductUsageChecker [in-process]" --> CATALOG
+    ORDER -. "Event satu arah: OrderStatusChanged<br/>(data primitif · ShouldDispatchAfterCommit)" .-> NOTIF
+    SHIPPING -- "Kontrak sinkron: HolidayCalendar<br/>[in-process]" --> CALENDAR
+    CALENDAR -- "GET publicholidays/{year}/ID<br/>[HTTPS / JSON]" --> EXT_HOLIDAY
+    NOTIF -. "Tulis log / kirim notifikasi<br/>[Log / Queue Minggu 12]" .-> EXT_LOG
+
+    STORE -. "Otorisasi pemilik & profil pengguna<br/>[Sanctum / User]" .-> IDENTITY
+    ORDER -. "Identitas pembeli & kepemilikan toko<br/>[User / Store]" .-> STORE
+    CATALOG -. "Kepemilikan toko & otorisasi produk<br/>[Store / StoreService]" .-> STORE
+
+    subgraph LEGEND["Legenda — C4 Level 3 (2026-12-14)"]
+        direction LR
+        C1["Modul aktif di app/Modules/* (Kontrak + Provider)"]
+        C2["Modul Event Listener (Siap Queue M12)"]
+        C3["Modul Terpetakan (Tahap Refaktor Berikutnya)"]
+        C4["Garis solid: panggilan sinkron via kontrak · Garis putus-putus: event / referensi non-siklus"]
+    end
+
+    classDef refactored fill:#0F766E,stroke:#115E59,color:#FFFFFF,font-weight:bold
+    classDef order fill:#8B1D3B,stroke:#5E1226,color:#FFFFFF,font-weight:bold
+    classDef notif fill:#374151,stroke:#1F2937,color:#FFFFFF,font-weight:bold
+    classDef legacy fill:#1D4ED8,stroke:#1E40AF,color:#FFFFFF
+    classDef rule fill:#FEF3C7,stroke:#D97706,color:#92400E,font-weight:bold
+    classDef external fill:#6B7280,stroke:#4B5563,color:#FFFFFF
+
+    class CATALOG,CALENDAR,SHIPPING,C1 refactored
+    class ORDER order
+    class NOTIF,C2 notif
+    class IDENTITY,STORE,C3 legacy
+    class RULE,C4 rule
+    class EXT_HOLIDAY,EXT_LOG external

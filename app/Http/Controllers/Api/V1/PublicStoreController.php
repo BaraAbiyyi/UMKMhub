@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Product\IndexProductRequest;
 use App\Http\Requests\Store\IndexStoreRequest;
-use App\Http\Resources\ProductResource;
 use App\Http\Resources\StoreResource;
 use App\Models\Store;
-use App\Services\ProductService;
+use App\Modules\Catalog\Http\Requests\IndexProductRequest;
+use App\Modules\Catalog\Http\Resources\ProductResource;
+use App\Modules\Catalog\Services\ProductService;
 use App\Services\StoreService;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 

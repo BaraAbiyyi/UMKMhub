@@ -3,15 +3,9 @@
 namespace App\Providers;
 
 use App\Models\Address;
-use App\Models\CartItem;
-use App\Models\Order;
-use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Policies\AddressPolicy;
-use App\Policies\CartItemPolicy;
-use App\Policies\OrderPolicy;
-use App\Policies\ProductPolicy;
 use App\Policies\StorePolicy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -37,10 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // ---- Kebijakan Otorisasi Objek (Policy) ----
         Gate::policy(Store::class, StorePolicy::class);
-        Gate::policy(Product::class, ProductPolicy::class);
-        Gate::policy(Order::class, OrderPolicy::class);
         Gate::policy(Address::class, AddressPolicy::class);
-        Gate::policy(CartItem::class, CartItemPolicy::class);
 
         // ---- Otorisasi Tingkat Fungsi (Gate) ----
         Gate::define('manage-categories', fn (User $user): bool => $user->isSuperadmin());

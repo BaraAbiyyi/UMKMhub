@@ -27,10 +27,11 @@
 - [5. Menjalankan Aplikasi](#5-menjalankan-aplikasi)
 - [6. Dokumentasi API](#6-dokumentasi-api)
 - [7. Menjalankan Test](#7-menjalankan-test)
-- [8. Struktur Folder](#8-struktur-folder)
-- [9. Troubleshooting](#9-troubleshooting)
-- [10. Deployment](#10-deployment)
-- [11. Kontribusi dan Lisensi](#11-kontribusi-dan-lisensi)
+- [8. Arsitektur Sistem](#8-arsitektur-sistem)
+- [9. Struktur Folder](#9-struktur-folder)
+- [10. Troubleshooting](#10-troubleshooting)
+- [11. Deployment](#11-deployment)
+- [12. Kontribusi dan Lisensi](#12-kontribusi-dan-lisensi)
 - [Tim Pengembang](#tim-pengembang)
 
 ---
@@ -287,7 +288,7 @@ npm run dev
 - **Autentikasi:** Header `Authorization: Bearer <token>` untuk endpoint yang dilindungi.
 - **Envelope Respons:** Respons sukses selalu dibungkus dalam key `"data"`.
 
-### Matriks Endpoint (48 Route)
+### Matriks Endpoint (49 Route)
 
 <details>
 <summary>Klik untuk melihat seluruh daftar endpoint</summary>
@@ -444,20 +445,23 @@ Test dikonfigurasi di [`phpunit.xml`](phpunit.xml) menggunakan **SQLite in-memor
 ### Perintah Pengujian Otomatis
 
 ```bash
-# 1. Unit & feature test PHPUnit (memerlukan ekstensi PCOV/Xdebug untuk --coverage):
+# 1. Uji batas arsitektur modular (fitness function):
+php vendor/phpunit/phpunit/phpunit tests/Unit/ModuleBoundaryTest.php
+
+# 2. Unit & feature test PHPUnit (memerlukan ekstensi PCOV/Xdebug untuk --coverage):
 php artisan test --coverage --min=70
 
 # Tanpa coverage (jika PCOV/Xdebug belum terpasang):
 php artisan test --compact
 
-# 2. Lint kontrak OpenAPI (0 error & 0 warning):
+# 3. Lint kontrak OpenAPI (0 error & 0 warning):
 npx --yes @redocly/cli@2 lint docs/openapi.yaml
 
-# 3. Jalankan API lokal + Prism proxy validasi kontrak (terminal terpisah):
+# 4. Jalankan API lokal + Prism proxy validasi kontrak (terminal terpisah):
 php artisan serve --port=8000
 npx --yes @stoplight/prism-cli@5 proxy docs/openapi.yaml http://127.0.0.1:8000/api --errors -p 4010
 
-# 4. Jalankan Postman collection via Newman (dari database bersih hasil migrate:fresh --seed):
+# 5. Jalankan Postman collection via Newman (dari database bersih hasil migrate:fresh --seed):
 #    a) Alur autentikasi & bisnis inti melewati Prism proxy (cek contract drift):
 npx --yes newman@6 run postman/umkmhub.postman_collection.json \
   -e postman/local.postman_environment.json \
@@ -501,19 +505,22 @@ Keterangan: `P` = dibuktikan oleh Postman/Newman, `F` = dibuktikan oleh feature 
 
 | Metrik | Sumber Data | Hasil Aktual | Target Minimum |
 |---|---|---|---|
-| Jumlah test & assertion PHPUnit | `vendor/bin/phpunit` | **88 test, 704 assertion (100% lulus)** | ≥ 30 test, 100% lulus |
-| Jumlah request & assertion Newman | Ringkasan Newman CLI & JUnit XML (3 folder run) | **29 request executed (20 template), 107 assertion, 0 gagal** | ≥ 15 request, ≥ 25 assertion, 0 gagal |
+| Jumlah test & assertion PHPUnit | `vendor/bin/phpunit` | **172 test, 847 assertion (100% lulus)** | ≥ 30 test, 100% lulus |
+| Fitness function arsitektur | `tests/Unit/ModuleBoundaryTest.php` | **77 test, 104 assertion (0 pelanggaran batas, asiklik, event primitif)** | 0 pelanggaran batas di CI |
+| Jumlah request & assertion Newman | Ringkasan Newman CLI (3 folder run) | **29 request executed (20 template), 107 assertion, 0 gagal** | ≥ 15 request, ≥ 25 assertion, 0 gagal |
 | Cakupan endpoint × status code | Matriks Cakupan di atas | **Seluruh status kontrak endpoint inti terisi (`P`/`F`)** | Semua status endpoint inti terisi |
 | Contract Lint & Prism Proxy | `@redocly/cli@2` & `@stoplight/prism-cli@5 --errors` | **0 error/warning lint; 0 `sl-violations` pada alur bisnis** | Lolos lint, 0 `sl-violations` |
 | Code coverage | `php artisan test --coverage --min=70` (CI PCOV) | **Ditegakkan `>= 70%` di CI** *(PHP 8.5.6 lokal tanpa PCOV/Xdebug)* | ≥ 70% |
-| Defect peer testing | Issue berlabel `peer-testing` | **Menunggu pelaksanaan peer testing antarkelompok** | Seluruh defect ditindaklanjuti |
-| Durasi suite | Eksekusi lokal terukur | **PHPUnit `4.18s`; Newman total `~11.7s`** (`9.1s` + `1.49s` + `1.15s`) | PHPUnit < 1 menit; Newman < 30 detik |
+| Defect peer testing & review arsitektur | Issue `peer-testing` & `architecture-review` | **Menunggu pelaksanaan sesi antarkelompok** | Seluruh temuan ditindaklanjuti |
+| Durasi suite | Eksekusi lokal terukur | **PHPUnit `11.45s` (boundary `0.15s`); Newman total `~14.5s`** (`10.9s` + `2.1s` + `1.47s`) | PHPUnit < 1 menit; Newman < 30 detik |
 
 ### File Test yang Tersedia
 
 | File | Cakupan |
 |---|---|
 | `tests/Unit/ExampleTest.php` | Unit test dasar |
+| `tests/Unit/ModuleBoundaryTest.php` | Fitness function batas arsitektur modular monolith (hanya API publik, asiklik, event primitif) |
+| `tests/Feature/ModularArchitectureTest.php` | Uji kontrak antarmodul (`ProductCatalog`, `HolidayCalendar`, `ShippingEstimator`), DIP `ProductUsageChecker`, event `OrderStatusChanged`, dan listener `Notification` |
 | `tests/Feature/ExampleTest.php` | Feature test dasar |
 | `tests/Feature/AuthApiTest.php` | Autentikasi (register, login, logout, profile) |
 | `tests/Feature/ProductApiTest.php` | CRUD produk, paginasi, filter |
@@ -545,43 +552,81 @@ Keterangan: `P` = dibuktikan oleh Postman/Newman, `F` = dibuktikan oleh feature 
 
 ---
 
-## 8. Struktur Folder
+## 8. Arsitektur Sistem
+
+UMKMHub mengadopsi gaya arsitektur **Modular Monolith** (*satu unit deployment Laravel, satu skema database relasional dengan prinsip satu tabel satu pemilik, dan batas antarmodul yang ditegakkan secara otomatis*). Keputusan mempertahankan Modular Monolith (skor manfaat pemisahan microservices `2/12`, kesiapan operasional rendah) beserta analisis *trade-off* 9 atribut kualitas, catatan foreign key lintas modul, dan rencana evolusi *Strangler Fig* dicatat lengkap pada **[ADR-001: Mempertahankan Arsitektur Modular Monolith](docs/adr/001-modular-monolith.md)**.
+
+### Konvensi Batas Modul
+
+- Seluruh modul yang telah direfaktor ditempatkan di `app/Modules/<Modul>/` dengan Service Provider masing-masing terdaftar di `bootstrap/providers.php`.
+- Hanya folder **`Contracts/`** (`interface`), **`Data/`** (DTO `final readonly class`), dan **`Events/`** (event berpayload data primitif) yang merupakan **API publik modul**. Modul lain dilarang mengimpor `Models/`, `Services/`, `Http/`, atau mengakses tabel milik modul lain secara langsung.
+- Aturan batas dan arah ketergantungan asiklik ditegakkan secara otomatis oleh *fitness function* [`tests/Unit/ModuleBoundaryTest.php`](tests/Unit/ModuleBoundaryTest.php) dan dijalankan sebagai job `architecture-test` di [`.github/workflows/api-tests.yml`](.github/workflows/api-tests.yml).
+
+### Peta Modul UMKMHub (7 Bounded Contexts)
+
+| Modul | Status Refaktor | Kemampuan Bisnis | Data / Tabel yang Dimiliki | API Publik (Kontrak / DTO / Event) | Arah Ketergantungan |
+|---|---|---|---|---|---|
+| **Calendar** | `app/Modules/Calendar` | Adapter API hari libur eksternal (Nager.Date) dengan timeout, retry, cache & fail-open | Cache `holidays:{country}:{year}` | `Contracts\HolidayCalendar`, `Data\HolidayDateStatus` | *(tidak ada)* |
+| **Shipping** | `app/Modules/Shipping` | Estimasi ongkir dan tanggal kirim/tiba dengan pergeseran hari libur nasional | Config `umkmhub.shipping_cost` | `Contracts\ShippingEstimator`, `Data\ShippingEstimate` | `→ Calendar` |
+| **Catalog** | `app/Modules/Catalog` | Manajemen kategori, katalog produk publik, manajemen produk toko & stok OCC | `categories`, `products`, `stocks` | `Contracts\ProductCatalog`, `Contracts\ProductUsageChecker`, `Data\ProductSummary` | *(tidak ada modul lain di `app/Modules`)* |
+| **Order** | `app/Modules/Order` | Keranjang lintas toko, checkout atomik, simulasi pembayaran, pembatalan & status pesanan | `carts`, `cart_items`, `orders`, `order_items`, `payments` | `Events\OrderStatusChanged` *(primitif, `ShouldDispatchAfterCommit`)* | `→ Catalog` |
+| **Notification** | `app/Modules/Notification` | Pencatatan & notifikasi perubahan status pesanan (fondasi *queue worker* Minggu 12) | Log/mail notifikasi (`jobs` siap M12) | *(tidak diekspos — listener via `Event::listen`)* | `→ Order` |
+| **Identity** | Terpetakan di `app/` | Autentikasi Sanctum, profil `/me`, abilities peran, alamat pengiriman & daftar user | `users`, `personal_access_tokens`, `addresses`, `sessions`, `password_reset_tokens` | `UserDirectory` *(dirancang)* | *(tidak ada)* |
+| **Store** | Terpetakan di `app/` | Pendaftaran toko UMKM, etalase publik, pengelolaan toko sendiri & moderasi superadmin | `stores` | `StoreCatalog` *(dirancang)* | `→ Identity` |
+
+### Diagram Arsitektur & Keputusan (ADR)
+
+- **Ringkasan, 6 Komponen Tambahan Microservices, 8 Fallacies & Rencana Strangler Fig**: [`docs/architecture/README.md`](docs/architecture/README.md)
+- **C4 Level 1 — System Context**: [`c4-level1-context.mmd`](docs/architecture/c4-level1-context.mmd) · [`c4-level1-context.png`](docs/architecture/c4-level1-context.png)
+- **C4 Level 2 — Container**: [`c4-level2-container.mmd`](docs/architecture/c4-level2-container.mmd) · [`c4-level2-container.png`](docs/architecture/c4-level2-container.png)
+- **C4 Level 3 — Component (Modul)**: [`c4-level3-component.mmd`](docs/architecture/c4-level3-component.mmd) · [`c4-level3-component.png`](docs/architecture/c4-level3-component.png)
+- **Rancangan Alternatif Microservices** *(tidak diimplementasikan)*: [`alt-microservices-container.mmd`](docs/architecture/alt-microservices-container.mmd) · [`alt-microservices-container.png`](docs/architecture/alt-microservices-container.png)
+- **Architecture Decision Record**: [`docs/adr/001-modular-monolith.md`](docs/adr/001-modular-monolith.md)
+
+---
+
+## 9. Struktur Folder
 
 ```text
 UMKMhub/
 ├── app/
 │   ├── Enums/                    # Enum PHP 8 (UserRole, OrderStatus, StoreStatus, PaymentStatus)
-│   ├── Exceptions/               # Custom exception (StockConflictException → HTTP 409)
-│   ├── Http/
-│   │   ├── Controllers/Api/V1/   # Controller REST API v1 (Auth, Store, Order, dll.)
-│   │   │   └── Admin/            # Controller khusus superadmin
-│   │   ├── Middleware/           # Middleware (RoleMiddleware, dll.)
-│   │   ├── Requests/             # Lapisan validasi Form Request per domain
-│   │   └── Resources/            # Transformasi respons JSON (API Resource)
-│   ├── Models/                   # Eloquent model (User, Store, Product, Stock, Order, Payment, dll.)
-│   ├── Providers/                # Service provider (AppServiceProvider)
-│   ├── Services/                 # Lapisan logika bisnis (OrderService, StockService, dll.)
+│   ├── Exceptions/               # Custom exception (StockConflictException → HTTP 409, dll.)
+│   ├── Http/                     # Controller/Request/Resource untuk Identity, Store & Web Blade
+│   ├── Models/                   # Model inti Identity & Store (User, Address, Store)
+│   ├── Modules/                  # Modul domain dengan batas kontrak & Service Provider
+│   │   ├── Calendar/             # Contracts/HolidayCalendar, Data/HolidayDateStatus, HolidayClient
+│   │   ├── Shipping/             # Contracts/ShippingEstimator, Data/ShippingEstimate, routes/api.php
+│   │   ├── Catalog/              # Contracts/ProductCatalog, Data/ProductSummary, Models, Migrations, routes
+│   │   ├── Order/                # Events/OrderStatusChanged, Models, Policies, Services, Migrations, routes
+│   │   └── Notification/         # Listeners/RecordOrderStatusNotification (Event::listen, siap M12)
+│   ├── Policies/                 # Policy objek Identity & Store (StorePolicy, AddressPolicy)
+│   ├── Providers/                # AppServiceProvider (rate limiter, gate, policy global)
+│   ├── Services/                 # StoreService & CustomerService
 │   └── helpers.php               # Fungsi helper global
 ├── bootstrap/
-│   └── app.php                   # Konfigurasi routing, middleware, dan global exception handler
-├── config/                       # File konfigurasi Laravel (app, auth, database, sanctum, dll.)
+│   ├── app.php                   # Konfigurasi routing, middleware, dan global exception handler
+│   └── providers.php             # Registrasi AppServiceProvider & seluruh Module Service Provider
+├── config/                       # File konfigurasi Laravel (app, auth, database, sanctum, cors, umkmhub)
 ├── database/
 │   ├── factories/                # Factory data untuk testing
-│   ├── migrations/               # 17 file migrasi skema database
+│   ├── migrations/               # Migrasi core (users, cache, jobs, tokens, stores, addresses); migrasi Catalog & Order berada di modul masing-masing
 │   └── seeders/
 │       └── DatabaseSeeder.php    # Seeding data demo (admin, toko, produk, pesanan, pembayaran)
 ├── docs/
+│   ├── adr/                      # Architecture Decision Records (001-modular-monolith.md)
+│   ├── architecture/             # Diagram C4 Level 1–3 & Alternatif Microservices (.mmd + .png)
 │   ├── openapi.yaml              # Kontrak OpenAPI 3.1.2 (single source of truth)
 │   ├── api-design.md             # Dokumen rancangan endpoint dan kueri
 │   └── postman/                  # Dokumentasi kepatuhan & koleksi eksplorasi
 ├── postman/                      # Postman collection otomatis, environment (local/ci) & data-driven
 ├── routes/
-│   ├── api.php                   # 48 definisi rute API v1
-│   ├── console.php               # Perintah Artisan kustom
-│   └── web.php                   # Rute web (halaman statis & fallback)
+│   ├── api.php                   # Rute API v1 Identity & Store (Catalog, Order, Shipping di modul masing-masing)
+│   ├── console.php               # Scheduler kedaluwarsa pesanan & prune token Sanctum
+│   └── web.php                   # Rute web Blade SSR
 ├── tests/
-│   ├── Feature/                  # Feature test (15 file)
-│   └── Unit/                     # Unit test
+│   ├── Feature/                  # Feature test (16 file)
+│   └── Unit/                     # Unit test & ModuleBoundaryTest (fitness function)
 ├── .env.example                  # Template variabel environment
 ├── CHANGELOG.md                  # Catatan perubahan tiap rilis API
 ├── composer.json                 # Dependensi PHP & skrip Composer
@@ -592,7 +637,7 @@ UMKMhub/
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 | Gejala | Penyebab | Solusi |
 |---|---|---|
@@ -610,7 +655,7 @@ UMKMhub/
 
 ---
 
-## 10. Deployment
+## 11. Deployment
 
 Untuk deploy ke server produksi:
 
@@ -644,7 +689,7 @@ Untuk deploy ke server produksi:
 
 ---
 
-## 11. Kontribusi dan Lisensi
+## 12. Kontribusi dan Lisensi
 
 ### Kontribusi
 
