@@ -25,7 +25,12 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite
           coverage: pcov
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci && npm run build
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test --coverage --min=70
 
@@ -48,23 +53,34 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - name: Siapkan database uji (selalu bersih)
         run: |
+          if [ -z "$DEMO_PASSWORD" ]; then
+            echo "::error::Secret DEMO_PASSWORD belum diset di GitHub Secrets (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
           cp .env.example .env && php artisan key:generate
           touch database/database.sqlite
+          mkdir -p reports
           php artisan migrate:fresh --seed --force
       - name: Jalankan API + proxy validasi kontrak
         run: |
-          php artisan serve --port=8000 > serve.log 2>&1 &
+          php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
           npx --yes @stoplight/prism-cli@5 proxy docs/openapi.yaml http://127.0.0.1:8000/api --errors -p 4010 > prism.log 2>&1 &
           for i in $(seq 1 30); do
-            curl -s http://127.0.0.1:4010 > /dev/null && break
+            if curl -sf http://127.0.0.1:8000/up > /dev/null && curl -sf http://127.0.0.1:4010/v1/categories > /dev/null; then
+              exit 0
+            fi
             sleep 2
           done
+          echo "::error::Server API atau Prism proxy gagal siap dalam 60 detik."
+          cat serve.log || true
+          cat prism.log || true
+          exit 1
       - name: Newman - alur bisnis lewat proxy kontrak
         run: >
           npx --yes newman@6 run postman/umkmhub.postman_collection.json
           -e postman/ci.postman_environment.json
           --env-var base_url=http://127.0.0.1:4010
-          --env-var password=$DEMO_PASSWORD
+          --env-var "password=$DEMO_PASSWORD"
           --folder "01 Auth" --folder "02 Alur Bisnis"
           --reporters cli,junit --reporter-junit-export reports/alur.xml
       - name: Newman - validasi berbasis data (langsung ke server)
@@ -72,7 +88,7 @@ jobs:
           npx --yes newman@6 run postman/umkmhub.postman_collection.json
           -e postman/ci.postman_environment.json
           --env-var base_url=http://127.0.0.1:8000/api
-          --env-var password=$DEMO_PASSWORD
+          --env-var "password=$DEMO_PASSWORD"
           --folder "03 Validasi (data-driven)" -d postman/validasi-produk.json
           --reporters cli,junit --reporter-junit-export reports/validasi.xml
       - name: Newman - keamanan (langsung ke server)
@@ -80,7 +96,7 @@ jobs:
           npx --yes newman@6 run postman/umkmhub.postman_collection.json
           -e postman/ci.postman_environment.json
           --env-var base_url=http://127.0.0.1:8000/api
-          --env-var password=$DEMO_PASSWORD
+          --env-var "password=$DEMO_PASSWORD"
           --folder "04 Keamanan (langsung ke server)"
           --reporters cli,junit --reporter-junit-export reports/keamanan.xml
       - uses: actions/upload-artifact@v4
