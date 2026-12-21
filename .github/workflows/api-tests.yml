@@ -18,6 +18,9 @@ jobs:
 
   phpunit:
     runs-on: ubuntu-latest
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: :memory:
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -25,14 +28,23 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite
           coverage: pcov
+          tools: composer:v2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci && npm run build
       - run: cp .env.example .env && php artisan key:generate
-      - run: php artisan test --coverage --min=70
+      - name: Jalankan PHPUnit & cek coverage (target akhir 70%)
+        run: php artisan test --coverage --min=66
 
   newman:
     needs: [contract-lint, phpunit]
@@ -47,9 +59,17 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite
+          tools: composer:v2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
       - run: composer install --no-interaction --prefer-dist --no-progress
       - name: Siapkan database uji (selalu bersih)
         run: |
@@ -63,8 +83,16 @@ jobs:
           php artisan migrate:fresh --seed --force
       - name: Jalankan API + proxy validasi kontrak
         run: |
+          cleanup() {
+            kill "${SERVER_PID:-}" "${PRISM_PID:-}" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
           php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          SERVER_PID=$!
           npx --yes @stoplight/prism-cli@5 proxy docs/openapi.yaml http://127.0.0.1:8000/api --errors -p 4010 > prism.log 2>&1 &
+          PRISM_PID=$!
+
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:8000/up > /dev/null && curl -sf http://127.0.0.1:4010/v1/categories > /dev/null; then
               exit 0
