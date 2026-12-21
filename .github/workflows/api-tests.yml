@@ -25,6 +25,11 @@ jobs:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite
           coverage: pcov
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan test --coverage --min=70
