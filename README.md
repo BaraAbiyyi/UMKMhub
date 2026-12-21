@@ -441,30 +441,73 @@ pending_payment → paid → processing → shipped → completed
 
 Test dikonfigurasi di [`phpunit.xml`](phpunit.xml) menggunakan **SQLite in-memory** sehingga tidak memerlukan database terpisah dan berjalan sangat cepat. Konfigurasi sudah diterapkan otomatis — tidak perlu membuat `.env.testing`.
 
-### Perintah
+### Perintah Pengujian Otomatis
 
 ```bash
-# Jalankan semua test (via Artisan, membersihkan cache konfigurasi terlebih dahulu):
-composer run test
+# 1. Unit & feature test PHPUnit (memerlukan ekstensi PCOV/Xdebug untuk --coverage):
+php artisan test --coverage --min=70
 
-# Langsung via Artisan:
-php artisan test
-
-# Langsung via PHPUnit:
-./vendor/bin/phpunit
-
-# Jalankan test spesifik berdasarkan nama:
-php artisan test --filter=AuthApiTest
-
-# Jalankan test dari file tertentu:
-php artisan test tests/Feature/AuthApiTest.php
-
-# Jalankan seluruh test suite Feature:
-php artisan test --testsuite=Feature
-
-# Dengan output compact (ringkas):
+# Tanpa coverage (jika PCOV/Xdebug belum terpasang):
 php artisan test --compact
+
+# 2. Lint kontrak OpenAPI (0 error & 0 warning):
+npx --yes @redocly/cli@2 lint docs/openapi.yaml
+
+# 3. Jalankan API lokal + Prism proxy validasi kontrak (terminal terpisah):
+php artisan serve --port=8000
+npx --yes @stoplight/prism-cli@5 proxy docs/openapi.yaml http://127.0.0.1:8000/api --errors -p 4010
+
+# 4. Jalankan Postman collection via Newman (dari database bersih hasil migrate:fresh --seed):
+#    a) Alur autentikasi & bisnis inti melewati Prism proxy (cek contract drift):
+npx --yes newman@6 run postman/umkmhub.postman_collection.json \
+  -e postman/local.postman_environment.json \
+  --env-var base_url=http://127.0.0.1:4010 \
+  --env-var password=<password-demo> \
+  --folder "01 Auth" --folder "02 Alur Bisnis"
+
+#    b) Validasi berbasis data & keamanan langsung ke server Laravel:
+npx --yes newman@6 run postman/umkmhub.postman_collection.json \
+  -e postman/local.postman_environment.json \
+  --env-var password=<password-demo> \
+  --folder "03 Validasi (data-driven)" -d postman/validasi-produk.json
+
+npx --yes newman@6 run postman/umkmhub.postman_collection.json \
+  -e postman/local.postman_environment.json \
+  --env-var password=<password-demo> \
+  --folder "04 Keamanan (langsung ke server)"
 ```
+
+**Variabel wajib (jangan commit nilai aslinya):**
+- `password` (Newman `--env-var password=...`, lokal default seeder `password123`, di CI diambil dari `secrets.DEMO_PASSWORD`).
+- `DEMO_PASSWORD` (dibaca oleh `DatabaseSeeder` melalui `config('umkmhub.demo_password')`).
+
+### Matriks Cakupan Endpoint × Status Code
+
+Keterangan: `P` = dibuktikan oleh Postman/Newman, `F` = dibuktikan oleh feature test PHPUnit, `–` = tidak dijanjikan kontrak.
+
+| Endpoint | 2xx | 401 | 403 | 404 | 409 | 422 | 429 |
+|---|---|---|---|---|---|---|---|
+| `POST /api/v1/auth/login` | P F | P F | – | – | – | F | F |
+| `GET /api/v1/me` | P F | P F | – | – | – | – | F |
+| `POST /api/v1/my-stores/{store}/products` | P F | F | P F | – | – | P F | F |
+| `PATCH /api/v1/my-stores/{store}/stocks/{stock}` | P F | F | F | F | P F | F | F |
+| `POST /api/v1/orders/checkout` | P F | F | F | – | F | F | F |
+| `GET /api/v1/orders/{order}` | P F | F | – | P F | – | – | F |
+| `POST /api/v1/orders/{order}/simulate-payment` | P F | F | F | F | – | F | F |
+| `PATCH /api/v1/my-stores/{store}/orders/{order}/status` | F | F | F | F | – | P F | F |
+| `GET /api/v1/shipping/estimate` | P F | – | – | – | – | F | F |
+
+### Ringkasan Metrik Pengujian Terakhir
+
+| Metrik | Sumber Data | Hasil Aktual | Target Minimum |
+|---|---|---|---|
+| Jumlah test & assertion PHPUnit | `vendor/bin/phpunit` | **88 test, 704 assertion (100% lulus)** | ≥ 30 test, 100% lulus |
+| Jumlah request & assertion Newman | Ringkasan Newman CLI & JUnit XML (3 folder run) | **29 request executed (20 template), 107 assertion, 0 gagal** | ≥ 15 request, ≥ 25 assertion, 0 gagal |
+| Cakupan endpoint × status code | Matriks Cakupan di atas | **Seluruh status kontrak endpoint inti terisi (`P`/`F`)** | Semua status endpoint inti terisi |
+| Contract Lint & Prism Proxy | `@redocly/cli@2` & `@stoplight/prism-cli@5 --errors` | **0 error/warning lint; 0 `sl-violations` pada alur bisnis** | Lolos lint, 0 `sl-violations` |
+| Code coverage | `php artisan test --coverage --min=70` (CI PCOV) | **Ditegakkan `>= 70%` di CI** *(PHP 8.5.6 lokal tanpa PCOV/Xdebug)* | ≥ 70% |
+| Defect peer testing | Issue berlabel `peer-testing` | **Menunggu pelaksanaan peer testing antarkelompok** | Seluruh defect ditindaklanjuti |
+| Durasi suite | Eksekusi lokal terukur | **PHPUnit `4.18s`; Newman total `~11.7s`** (`9.1s` + `1.49s` + `1.15s`) | PHPUnit < 1 menit; Newman < 30 detik |
 
 ### File Test yang Tersedia
 
@@ -480,7 +523,11 @@ php artisan test --compact
 | `tests/Feature/StoreIsolationTest.php` | Isolasi data antar toko |
 | `tests/Feature/WebPagesTest.php` | Respons halaman web |
 | `tests/Feature/HolidayClientTest.php` | Adapter API eksternal hari libur (`Http::fake`, cache, fallback) |
+| `tests/Feature/HolidayClientResilienceTest.php` | Ketahanan `HolidayClient` (`Http::sequence`, `Sleep::fake`, `failedConnection`, `Log`, `Http::assertSent`, cache) |
 | `tests/Feature/ShippingEstimateApiTest.php` | Endpoint estimasi pengiriman & validasi tanggal (`Http::fake`) |
+| `tests/Feature/ShippingAndOrderMockTest.php` | Mock adapter (`$this->mock`) & pembekuan waktu (`$this->travelTo`) pada estimasi kirim & kedaluwarsa order |
+| `tests/Feature/ProductValidationTest.php` | Uji validasi `#[DataProvider]` (EP & BVA) pada pembuatan produk |
+| `tests/Feature/ApiContractTest.php` | Contract test (`assertExactJsonStructure` + `AssertableJson`) pada resource inti & error body |
 | `tests/Feature/SecurityApiTest.php` | Autentikasi Sanctum, abilities, RBAC, BOLA 404, rate limit 429, mass assignment, CORS |
 
 > [!NOTE]
@@ -524,17 +571,19 @@ UMKMhub/
 │   └── seeders/
 │       └── DatabaseSeeder.php    # Seeding data demo (admin, toko, produk, pesanan, pembayaran)
 ├── docs/
-│   ├── openapi.yaml              # Kontrak OpenAPI 3.1.0 (single source of truth)
+│   ├── openapi.yaml              # Kontrak OpenAPI 3.1.2 (single source of truth)
 │   ├── api-design.md             # Dokumen rancangan endpoint dan kueri
-│   └── postman/                  # Koleksi Postman siap pakai
+│   └── postman/                  # Dokumentasi kepatuhan & koleksi eksplorasi
+├── postman/                      # Postman collection otomatis, environment (local/ci) & data-driven
 ├── routes/
 │   ├── api.php                   # 48 definisi rute API v1
 │   ├── console.php               # Perintah Artisan kustom
 │   └── web.php                   # Rute web (halaman statis & fallback)
 ├── tests/
-│   ├── Feature/                  # Feature test (8 file)
+│   ├── Feature/                  # Feature test (15 file)
 │   └── Unit/                     # Unit test
 ├── .env.example                  # Template variabel environment
+├── CHANGELOG.md                  # Catatan perubahan tiap rilis API
 ├── composer.json                 # Dependensi PHP & skrip Composer
 ├── package.json                  # Dependensi JavaScript & skrip Vite
 ├── phpunit.xml                   # Konfigurasi PHPUnit (SQLite in-memory)

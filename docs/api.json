@@ -2,7 +2,7 @@
     "openapi": "3.1.2",
     "info": {
         "title": "UMKMHub API Documentation",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "description": "Dokumentasi RESTful API UMKMHub: marketplace multi-toko dengan pembayaran simulasi, keranjang lintas toko, dan stok dengan Optimistic Concurrency Control (OCC)."
     },
     "servers": [
@@ -474,10 +474,24 @@
                                                         "type": "object",
                                                         "properties": {
                                                             "store": {
-                                                                "type": "array",
-                                                                "items": {}
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "slug": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "name",
+                                                                    "slug"
+                                                                ]
                                                             },
-                                                            "items": {},
                                                             "subtotal": {
                                                                 "type": "integer"
                                                             },
@@ -490,7 +504,6 @@
                                                         },
                                                         "required": [
                                                             "store",
-                                                            "items",
                                                             "subtotal",
                                                             "shipping_cost",
                                                             "total"
@@ -560,10 +573,24 @@
                                                         "type": "object",
                                                         "properties": {
                                                             "store": {
-                                                                "type": "array",
-                                                                "items": {}
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "slug": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "name",
+                                                                    "slug"
+                                                                ]
                                                             },
-                                                            "items": {},
                                                             "subtotal": {
                                                                 "type": "integer"
                                                             },
@@ -576,7 +603,6 @@
                                                         },
                                                         "required": [
                                                             "store",
-                                                            "items",
                                                             "subtotal",
                                                             "shipping_cost",
                                                             "total"
@@ -660,10 +686,24 @@
                                                         "type": "object",
                                                         "properties": {
                                                             "store": {
-                                                                "type": "array",
-                                                                "items": {}
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "slug": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "name",
+                                                                    "slug"
+                                                                ]
                                                             },
-                                                            "items": {},
                                                             "subtotal": {
                                                                 "type": "integer"
                                                             },
@@ -676,7 +716,6 @@
                                                         },
                                                         "required": [
                                                             "store",
-                                                            "items",
                                                             "subtotal",
                                                             "shipping_cost",
                                                             "total"
@@ -754,10 +793,24 @@
                                                         "type": "object",
                                                         "properties": {
                                                             "store": {
-                                                                "type": "array",
-                                                                "items": {}
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "slug": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "name",
+                                                                    "slug"
+                                                                ]
                                                             },
-                                                            "items": {},
                                                             "subtotal": {
                                                                 "type": "integer"
                                                             },
@@ -770,7 +823,6 @@
                                                         },
                                                         "required": [
                                                             "store",
-                                                            "items",
                                                             "subtotal",
                                                             "shipping_cost",
                                                             "total"

@@ -53,7 +53,7 @@ class CartService
     /**
      * Ringkasan per toko: subtotal, ongkir simulasi, total.
      *
-     * @return array<int, array{store: array, items: mixed, subtotal: int, shipping_cost: int, total: int}>
+     * @return array<int, array{store: array{id: int, name: string, slug: string}, subtotal: int, shipping_cost: int, total: int}>
      */
     public function groupedSummary(Cart $cart): array
     {

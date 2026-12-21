@@ -1,0 +1,8 @@
+[
+  { "case": "category_id kosong", "field": "category_id", "mode": "missing", "expected": 422 },
+  { "case": "category_id tidak ada", "field": "category_id", "mode": "not_found", "expected": 422 },
+  { "case": "name kosong", "field": "name", "mode": "missing", "expected": 422 },
+  { "case": "name > 150 karakter", "field": "name", "mode": "too_long", "expected": 422 },
+  { "case": "price negatif (-1)", "field": "price", "mode": "negative", "expected": 422 },
+  { "case": "price bukan integer", "field": "price", "mode": "non_integer", "expected": 422 }
+]
